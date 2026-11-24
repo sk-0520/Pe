@@ -13,11 +13,13 @@ using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Launcher;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
 using ContentTypeTextNet.Pe.Main.Models.Manager;
 using ContentTypeTextNet.Pe.Main.Models.Manager.Setting;
+using ContentTypeTextNet.Pe.Main.Models.Platform;
 using ContentTypeTextNet.Pe.Main.Models.Plugin;
 using ContentTypeTextNet.Pe.Main.Models.Plugin.Addon;
 using Microsoft.Extensions.Logging;
@@ -26,11 +28,13 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
 {
     public class LauncherItemsSettingEditorElement: SettingEditorElementBase
     {
-        public LauncherItemsSettingEditorElement(ObservableCollection<LauncherItemSettingEditorElement> allLauncherItems, PluginContainer pluginContainer, LauncherItemAddonContextFactory launcherItemAddonContextFactory, ISettingNotifyManager settingNotifyManager, IClipboardManager clipboardManager, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, ITemporaryDatabaseBarrier temporaryDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IIdFactory idFactory, IImageLoader imageLoader, IMediaConverter mediaConverter, IPolicy policy, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
-            : base(settingNotifyManager, clipboardManager, mainDatabaseBarrier, largeDatabaseBarrier, temporaryDatabaseBarrier, databaseStatementLoader, idFactory, imageLoader, mediaConverter, policy, contextDispatcher, loggerFactory)
+        public LauncherItemsSettingEditorElement(ObservableCollection<LauncherItemSettingEditorElement> allLauncherItems, PluginContainer pluginContainer, LauncherItemAddonContextFactory launcherItemAddonContextFactory, ISettingNotifyManager settingNotifyManager, IClipboardManager clipboardManager, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, ITemporaryDatabaseBarrier temporaryDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IIdFactory idFactory, IImageLoader imageLoader, IMediaConverter mediaConverter, IPolicy policy, IContextDispatcher contextDispatcher, EnvironmentPathExecuteFileCache environmentPathExecuteFileCache, IDatabaseCommonStatusFactory databaseCommonStatusFactory, TimeProvider timeProvider, ILoggerFactory loggerFactory)
+            : base(settingNotifyManager, clipboardManager, mainDatabaseBarrier, largeDatabaseBarrier, temporaryDatabaseBarrier, databaseStatementLoader, idFactory, imageLoader, mediaConverter, policy, contextDispatcher, timeProvider, loggerFactory)
         {
             AllLauncherItems = allLauncherItems;
             PluginContainer = pluginContainer;
+            EnvironmentPathExecuteFileCache = environmentPathExecuteFileCache;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
 
             LauncherItemAddonContextFactory = launcherItemAddonContextFactory;
 
@@ -50,6 +54,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
 
         #region property
 
+        private EnvironmentPathExecuteFileCache EnvironmentPathExecuteFileCache { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
         public ObservableCollection<LauncherItemSettingEditorElement> AllLauncherItems { get; }
         PluginContainer PluginContainer { get; }
 
@@ -114,7 +120,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
                     default:
                         throw new NotImplementedException();
                 }
-                launcherItemsDao.InsertLauncherItem(item, DatabaseCommonStatus.CreateCurrentAccount());
+                launcherItemsDao.InsertLauncherItem(item, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                 switch(kind) {
                     case LauncherItemKind.File: {
@@ -125,8 +131,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
                             var launcherRedoItemsEntityDao = daoFactory.Create<LauncherRedoItemsEntityDao>();
 
                             var file = new LauncherFileData();
-                            launcherFilesDao.InsertFile(item.LauncherItemId, file, DatabaseCommonStatus.CreateCurrentAccount());
-                            launcherRedoItemsEntityDao.InsertRedoItem(item.LauncherItemId, LauncherRedoData.GetDisable(), DatabaseCommonStatus.CreateCurrentAccount());
+                            launcherFilesDao.InsertFile(item.LauncherItemId, file, DatabaseCommonStatusFactory.CreateCurrentAccount());
+                            launcherRedoItemsEntityDao.InsertRedoItem(item.LauncherItemId, LauncherRedoData.GetDisable(), DatabaseCommonStatusFactory.CreateCurrentAccount());
                         }
                         break;
 
@@ -137,7 +143,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
                             var launcherStoreAppsEntityDao = daoFactory.Create<LauncherStoreAppsEntityDao>();
 
                             var store = new LauncherStoreAppData();
-                            launcherStoreAppsEntityDao.InsertStoreApp(item.LauncherItemId, store, DatabaseCommonStatus.CreateCurrentAccount());
+                            launcherStoreAppsEntityDao.InsertStoreApp(item.LauncherItemId, store, DatabaseCommonStatusFactory.CreateCurrentAccount());
                         }
                         break;
 
@@ -147,7 +153,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
 
                             var launcherAddonsEntityDao = daoFactory.Create<LauncherAddonsEntityDao>();
 
-                            launcherAddonsEntityDao.InsertAddonPluginId(item.LauncherItemId, pluginId, DatabaseCommonStatus.CreateCurrentAccount());
+                            launcherAddonsEntityDao.InsertAddonPluginId(item.LauncherItemId, pluginId, DatabaseCommonStatusFactory.CreateCurrentAccount());
                         }
                         break;
 
@@ -160,7 +166,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
                                 Kind = launcherSeparatorKind,
                                 Width = 1,
                             };
-                            launcherSeparatorsEntityDao.InsertSeparator(item.LauncherItemId, data, DatabaseCommonStatus.CreateCurrentAccount());
+                            launcherSeparatorsEntityDao.InsertSeparator(item.LauncherItemId, data, DatabaseCommonStatusFactory.CreateCurrentAccount());
                         }
                         break;
 
@@ -171,7 +177,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
                 context.Commit();
             }
 
-            var customizeEditor = new LauncherItemSettingEditorElement(newLauncherItemId, new LauncherItemAddonFinder(PluginContainer.Addon, LoggerFactory), LauncherItemAddonContextFactory, ClipboardManager, MainDatabaseBarrier, LargeDatabaseBarrier, TemporaryDatabaseBarrier, DatabaseStatementLoader, LoggerFactory);
+            var customizeEditor = new LauncherItemSettingEditorElement(newLauncherItemId, new LauncherItemAddonFinder(PluginContainer.Addon, LoggerFactory), LauncherItemAddonContextFactory, ClipboardManager, MainDatabaseBarrier, LargeDatabaseBarrier, TemporaryDatabaseBarrier, DatabaseStatementLoader, EnvironmentPathExecuteFileCache, DatabaseCommonStatusFactory, TimeProvider, LoggerFactory);
             await customizeEditor.InitializeAsync(cancellationToken);
 
             AllLauncherItems.Add(customizeEditor);
@@ -204,15 +210,15 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
                 var launcherGroupItemsDao = daoFactory.Create<LauncherGroupItemsEntityDao>();
                 var launcherRedoItemsEntityDao = daoFactory.Create<LauncherRedoItemsEntityDao>();
 
-                launcherItemsDao.InsertLauncherItem(data.Item, DatabaseCommonStatus.CreateCurrentAccount());
-                launcherFilesDao.InsertFile(data.Item.LauncherItemId, data.File, DatabaseCommonStatus.CreateCurrentAccount());
-                launcherTagsDao.InsertTags(data.Item.LauncherItemId, tags, DatabaseCommonStatus.CreateCurrentAccount());
-                launcherRedoItemsEntityDao.InsertRedoItem(data.Item.LauncherItemId, LauncherRedoData.GetDisable(), DatabaseCommonStatus.CreateCurrentAccount());
+                launcherItemsDao.InsertLauncherItem(data.Item, DatabaseCommonStatusFactory.CreateCurrentAccount());
+                launcherFilesDao.InsertFile(data.Item.LauncherItemId, data.File, DatabaseCommonStatusFactory.CreateCurrentAccount());
+                launcherTagsDao.InsertTags(data.Item.LauncherItemId, tags, DatabaseCommonStatusFactory.CreateCurrentAccount());
+                launcherRedoItemsEntityDao.InsertRedoItem(data.Item.LauncherItemId, LauncherRedoData.GetDisable(), DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                 context.Commit();
             }
 
-            var customizeEditor = new LauncherItemSettingEditorElement(data.Item.LauncherItemId, new LauncherItemAddonFinder(PluginContainer.Addon, LoggerFactory), LauncherItemAddonContextFactory, ClipboardManager, MainDatabaseBarrier, LargeDatabaseBarrier, TemporaryDatabaseBarrier, DatabaseStatementLoader, LoggerFactory);
+            var customizeEditor = new LauncherItemSettingEditorElement(data.Item.LauncherItemId, new LauncherItemAddonFinder(PluginContainer.Addon, LoggerFactory), LauncherItemAddonContextFactory, ClipboardManager, MainDatabaseBarrier, LargeDatabaseBarrier, TemporaryDatabaseBarrier, DatabaseStatementLoader, EnvironmentPathExecuteFileCache, DatabaseCommonStatusFactory, TimeProvider, LoggerFactory);
             await customizeEditor.InitializeAsync(cancellationToken);
 
             AllLauncherItems.Add(customizeEditor);

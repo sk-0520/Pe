@@ -24,10 +24,11 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
     /// </summary>
     public class NewVersionChecker
     {
-        public NewVersionChecker(IApplicationInformation applicationInformation, IUserAgentManager userAgentManager, ILoggerFactory loggerFactory)
+        public NewVersionChecker(IApplicationInformation applicationInformation, IUserAgentManager userAgentManager, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             Logger = loggerFactory.CreateLogger(GetType());
             ApplicationInformation = applicationInformation;
+            TimeProvider = timeProvider;
             UserAgentManager = userAgentManager;
         }
 
@@ -38,6 +39,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
 
         private IApplicationInformation ApplicationInformation { get; }
         private IUserAgentManager UserAgentManager { get; }
+        private TimeProvider TimeProvider { get; }
 
         private HashSet<string> CanInstallState { get; } = ["enabled", "check_failed"];
 
@@ -83,7 +85,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
                     TextUtility.ReplaceFromDictionary(
                         updateCheckUrl,
                         new Dictionary<string, string>() {
-                            ["CACHE-CLEAR"] = DateTime.UtcNow.ToBinary().ToString(CultureInfo.InvariantCulture),
+                            ["CACHE-CLEAR"] = TimeProvider.GetUtcNow().UtcDateTime.ToBinary().ToString(CultureInfo.InvariantCulture),
                         }
                     )
                 );
@@ -140,7 +142,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
             var versionConverter = new VersionConverter();
 
             var map = new Dictionary<string, string>() {
-                ["TIMESTAMP-NUMBER"] = DateTime.UtcNow.ToBinary().ToString(CultureInfo.InvariantCulture),
+                ["TIMESTAMP-NUMBER"] = TimeProvider.GetUtcNow().UtcDateTime.ToBinary().ToString(CultureInfo.InvariantCulture),
                 ["APP-VERSION"] = versionConverter.ConvertNormalVersion(BuildStatus.Version),
                 ["APP-REVISION"] = BuildStatus.Revision,
                 ["PLUGIN-ID"] = pluginId.ToString(),

@@ -54,7 +54,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.ExtendsExecute
 
         #endregion
 
-        public ExtendsExecuteViewModel(ExtendsExecuteElement model, IUserTracker userTracker, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public ExtendsExecuteViewModel(ExtendsExecuteElement model, IUserTracker userTracker, IContextDispatcher contextDispatcher, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(model, userTracker, contextDispatcher, loggerFactory)
         {
             this._option = Model.LauncherFileData.Option;
@@ -65,6 +65,8 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.ExtendsExecute
             this._isEnabledStandardInputOutput = Model.LauncherFileData.IsEnabledStandardInputOutput;
             this._standardInputOutputEncoding = Model.LauncherFileData.StandardInputOutputEncoding;
             this._runAdministrator = Model.LauncherFileData.RunAdministrator;
+
+            TimeProvider = timeProvider;
 
             HistoryOptions = new ObservableCollection<HistoryViewModel>(Model.HistoryOptions.Select(i => new HistoryViewModel(i, CultureInfo.CurrentUICulture, loggerFactory)));
             HistoryOptions.Insert(0, new HistoryViewModel(Model.LauncherFileData.Option, loggerFactory));
@@ -117,7 +119,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.ExtendsExecute
 
         public RequestSender CloseRequest { get; } = new RequestSender();
         public RequestSender FileSelectRequest { get; } = new RequestSender();
-
+        private TimeProvider TimeProvider { get; }
         private IDpiScaleContext DpiScaleOutpour { get; set; } = EmptyDpiScaleContext.Default;
 
         public IDragAndDrop OptionDragAndDrop { get; }
@@ -235,7 +237,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.ExtendsExecute
         private ICommand? _OptionFileSelectCommand;
         public ICommand OptionFileSelectCommand => this._OptionFileSelectCommand ??= CommandFactory.Create(
             () => {
-                var environmentExecuteFile = new EnvironmentExecuteFile(LoggerFactory);
+                var environmentExecuteFile = new EnvironmentExecuteFile(TimeProvider, LoggerFactory);
                 var exeExtensions = environmentExecuteFile.GetSystemExecuteExtensions(true);
 
                 var dialogRequester = new DialogRequester(LoggerFactory);

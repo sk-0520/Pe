@@ -70,7 +70,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.Note
 
         #endregion
 
-        public NoteViewModel(NoteElement model, NoteConfiguration noteConfiguration, INoteTheme noteTheme, IGeneralTheme generalTheme, IPlatformTheme platformTheme, ApplicationConfiguration applicationConfiguration, IOrderManager orderManager, ICultureService cultureService, IClipboardManager clipboardManager, IUserTracker userTracker, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public NoteViewModel(NoteElement model, NoteConfiguration noteConfiguration, INoteTheme noteTheme, IGeneralTheme generalTheme, IPlatformTheme platformTheme, ApplicationConfiguration applicationConfiguration, IOrderManager orderManager, ICultureService cultureService, IClipboardManager clipboardManager, IUserTracker userTracker, IContextDispatcher contextDispatcher, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(model, userTracker, contextDispatcher, loggerFactory)
         {
             NoteConfiguration = noteConfiguration;
@@ -81,6 +81,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.Note
             OrderManager = orderManager;
             CultureService = cultureService;
             ClipboardManager = clipboardManager;
+            TimeProvider = timeProvider;
 
             PlatformTheme.Changed += PlatformTheme_Changed;
 
@@ -146,6 +147,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.Note
         private IDisposable? WindowHandleSource { get; set; }
 
         private ApplicationConfiguration ApplicationConfiguration { get; }
+        private TimeProvider TimeProvider { get; }
 
         public NoteId NoteId => Model.NoteId;
 
@@ -203,7 +205,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.Note
                         this._content.Dispose();
                     }
                     Debug.Assert(Model.ContentElement != null);
-                    this._content = NoteContentViewModelFactory.Create(Model.ContentElement, NoteConfiguration, ClipboardManager, ContextDispatcher, LoggerFactory);
+                    this._content = NoteContentViewModelFactory.Create(Model.ContentElement, NoteConfiguration, ClipboardManager, ContextDispatcher, TimeProvider, LoggerFactory);
                 }
 
                 return this._content;

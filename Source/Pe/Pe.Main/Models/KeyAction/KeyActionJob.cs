@@ -151,7 +151,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.KeyAction
 
     public sealed class KeyActionDisableJob: KeyActionJobBase<KeyActionDisableData>
     {
-        public KeyActionDisableJob(KeyActionDisableData actionData, IReadOnlyKeyMappingData mapping)
+        public KeyActionDisableJob(KeyActionDisableData actionData, IReadOnlyKeyMappingData mapping, TimeProvider timeProvider)
             : base(actionData, new[] { mapping })
         {
             if(mapping.Key == System.Windows.Input.Key.None) {
@@ -165,10 +165,12 @@ namespace ContentTypeTextNet.Pe.Main.Models.KeyAction
                     throw new ArgumentException("setting: all none");
                 }
             }
+            TimeProvider = timeProvider;
         }
 
         #region property
 
+        private TimeProvider TimeProvider { get; }
         /// <summary>
         /// 最後にチェック対象とした時間。
         /// </summary>
@@ -196,7 +198,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.KeyAction
             var mapping = Mappings[0];
             var result = TestMapping(mapping, isDown, key, modifierKeyStatus);
             if(result) {
-                LastCheckTimestamp = DateTime.UtcNow;
+                LastCheckTimestamp = TimeProvider.GetUtcNow().UtcDateTime;
             }
             return result;
         }

@@ -17,6 +17,7 @@ using ContentTypeTextNet.Pe.Library.DependencyInjection;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Domain;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Element.Font;
@@ -49,7 +50,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherToolbar
 
         #endregion
 
-        public LauncherToolbarElement(IScreen dockScreen, ReadOnlyObservableCollection<LauncherGroupElement> launcherGroups, IOrderManager orderManager, INotifyManager notifyManager, IMainDatabaseBarrier mainDatabaseBarrier, IMainDatabaseDelayWriter mainDatabaseDelayWriter, IDatabaseStatementLoader databaseStatementLoader, IIdFactory idFactory, ILauncherToolbarTheme launcherToolbarTheme, IDiContainer diContainer, ILoggerFactory loggerFactory)
+        public LauncherToolbarElement(IScreen dockScreen, ReadOnlyObservableCollection<LauncherGroupElement> launcherGroups, IOrderManager orderManager, INotifyManager notifyManager, IMainDatabaseBarrier mainDatabaseBarrier, IMainDatabaseDelayWriter mainDatabaseDelayWriter, IDatabaseStatementLoader databaseStatementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, IIdFactory idFactory, ILauncherToolbarTheme launcherToolbarTheme, IDiContainer diContainer, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(loggerFactory)
         {
             DockScreen = dockScreen;
@@ -59,8 +60,10 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherToolbar
             NotifyManager = notifyManager;
             MainDatabaseBarrier = mainDatabaseBarrier;
             DatabaseStatementLoader = databaseStatementLoader;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
             IdFactory = idFactory;
             LauncherToolbarTheme = launcherToolbarTheme;
+            TimeProvider = timeProvider;
 
             MainDatabaseDelayWriter = mainDatabaseDelayWriter;
         }
@@ -71,6 +74,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherToolbar
         private INotifyManager NotifyManager { get; }
         private IMainDatabaseBarrier MainDatabaseBarrier { get; }
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
+        private TimeProvider TimeProvider { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
         private IIdFactory IdFactory { get; }
         private ILauncherToolbarTheme LauncherToolbarTheme { get; }
 
@@ -251,12 +256,12 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherToolbar
                 var srcFontId = appLauncherToolbarSettingEntityDao.SelectAppLauncherToolbarSettingFontId();
 
                 var fontsEntityDao = daoFactory.Create<FontsEntityDao>();
-                fontsEntityDao.InsertCopyFont(srcFontId, newFontId, DatabaseCommonStatus.CreateCurrentAccount());
+                fontsEntityDao.InsertCopyFont(srcFontId, newFontId, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                 var toolbarsDao = daoFactory.Create<LauncherToolbarsEntityDao>();
-                toolbarsDao.InsertNewToolbar(toolbarId, newFontId, DockScreen.DeviceName, DatabaseCommonStatus.CreateCurrentAccount());
+                toolbarsDao.InsertNewToolbar(toolbarId, newFontId, DockScreen.DeviceName, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
-                ScreenUtility.RegisterDatabase(DockScreen, context, DatabaseStatementLoader, DatabaseCommonStatus.CreateCurrentAccount(), LoggerFactory);
+                ScreenUtility.RegisterDatabase(DockScreen, context, DatabaseStatementLoader, DatabaseCommonStatusFactory.CreateCurrentAccount(), LoggerFactory);
 
                 context.Commit();
             }
@@ -305,7 +310,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherToolbar
                 var launcherGroupsDao = daoFactory.Create<LauncherGroupsEntityDao>();
                 var groupStep = launcherFactory.GroupItemStep;
                 groupData.Sequence = launcherGroupsDao.SelectMaxSequence() + groupStep;
-                launcherGroupsDao.InsertNewGroup(groupData, DatabaseCommonStatus.CreateCurrentAccount());
+                launcherGroupsDao.InsertNewGroup(groupData, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                 context.Commit();
             }
@@ -362,7 +367,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherToolbar
                 ?? LauncherGroups.First()
             ;
 
-            Font = new FontElement(displayData.FontId, MainDatabaseBarrier, DatabaseStatementLoader, LoggerFactory);
+            Font = new FontElement(displayData.FontId, MainDatabaseBarrier, DatabaseStatementLoader, DatabaseCommonStatusFactory, LoggerFactory);
             return Font.InitializeAsync(cancellationToken);
         }
 
@@ -400,7 +405,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherToolbar
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var dao = daoFactory.Create<LauncherToolbarsEntityDao>();
-                dao.UpdateToolbarPosition(LauncherToolbarId, ToolbarPosition, DatabaseCommonStatus.CreateCurrentAccount());
+                dao.UpdateToolbarPosition(LauncherToolbarId, ToolbarPosition, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -414,7 +419,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherToolbar
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var dao = daoFactory.Create<LauncherToolbarsEntityDao>();
-                dao.UpdateIsTopmost(LauncherToolbarId, IsTopmost, DatabaseCommonStatus.CreateCurrentAccount());
+                dao.UpdateIsTopmost(LauncherToolbarId, IsTopmost, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -428,7 +433,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherToolbar
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var dao = daoFactory.Create<LauncherToolbarsEntityDao>();
-                dao.UpdateIsAutoHide(LauncherToolbarId, IsAutoHide, DatabaseCommonStatus.CreateCurrentAccount());
+                dao.UpdateIsAutoHide(LauncherToolbarId, IsAutoHide, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -442,7 +447,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherToolbar
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var dao = daoFactory.Create<LauncherToolbarsEntityDao>();
-                dao.UpdateIsVisible(LauncherToolbarId, IsVisible, DatabaseCommonStatus.CreateCurrentAccount());
+                dao.UpdateIsVisible(LauncherToolbarId, IsVisible, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -487,14 +492,14 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherToolbar
 
                 if(isNewItem) {
                     Logger.LogInformation("新規登録: {LauncherItemId}", data.Item.LauncherItemId);
-                    launcherItemsDao.InsertLauncherItem(data.Item, DatabaseCommonStatus.CreateCurrentAccount());
-                    launcherFilesDao.InsertFile(data.Item.LauncherItemId, data.File, DatabaseCommonStatus.CreateCurrentAccount());
-                    launcherTagsDao.InsertTags(data.Item.LauncherItemId, tags, DatabaseCommonStatus.CreateCurrentAccount());
-                    launcherRedoItemsEntityDao.InsertRedoItem(data.Item.LauncherItemId, LauncherRedoData.GetDisable(), DatabaseCommonStatus.CreateCurrentAccount());
+                    launcherItemsDao.InsertLauncherItem(data.Item, DatabaseCommonStatusFactory.CreateCurrentAccount());
+                    launcherFilesDao.InsertFile(data.Item.LauncherItemId, data.File, DatabaseCommonStatusFactory.CreateCurrentAccount());
+                    launcherTagsDao.InsertTags(data.Item.LauncherItemId, tags, DatabaseCommonStatusFactory.CreateCurrentAccount());
+                    launcherRedoItemsEntityDao.InsertRedoItem(data.Item.LauncherItemId, LauncherRedoData.GetDisable(), DatabaseCommonStatusFactory.CreateCurrentAccount());
                 }
 
                 var currentMaxSequence = launcherGroupItemsDao.SelectMaxSequence(SelectedLauncherGroup.LauncherGroupId);
-                launcherGroupItemsDao.InsertNewItems(SelectedLauncherGroup.LauncherGroupId, new[] { data.Item.LauncherItemId }, currentMaxSequence + launcherFactory.GroupItemsStep, launcherFactory.GroupItemsStep, DatabaseCommonStatus.CreateCurrentAccount());
+                launcherGroupItemsDao.InsertNewItems(SelectedLauncherGroup.LauncherGroupId, new[] { data.Item.LauncherItemId }, currentMaxSequence + launcherFactory.GroupItemsStep, launcherFactory.GroupItemsStep, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                 context.Commit();
             }
@@ -546,7 +551,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherToolbar
                 launcherGroupItemsDao.DeleteGroupItemsByLauncherGroupId(launcherGroupId);
 
                 var currentMaxSequence = launcherGroupItemsDao.SelectMaxSequence(launcherGroupId);
-                launcherGroupItemsDao.InsertNewItems(launcherGroupId, launcherItemIds, currentMaxSequence + launcherFactory.GroupItemsStep, launcherFactory.GroupItemsStep, DatabaseCommonStatus.CreateCurrentAccount());
+                launcherGroupItemsDao.InsertNewItems(launcherGroupId, launcherItemIds, currentMaxSequence + launcherFactory.GroupItemsStep, launcherFactory.GroupItemsStep, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                 context.Commit();
             }
@@ -661,7 +666,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherToolbar
                                new Dictionary<string, string>() {
                                    ["SCREEN-NAME"] = screenName,
                                }
-                           )
+                           ),
+                           TimeProvider.GetUtcNow().UtcDateTime
                        ),
                        () => {
                            if(!ViewCreated) {

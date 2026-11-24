@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using ContentTypeTextNet.Pe.Bridge.Models;
 using ContentTypeTextNet.Pe.Bridge.Models.Data;
-using ContentTypeTextNet.Pe.Core.Models;
 using ContentTypeTextNet.Pe.Core.ViewModels;
+using ContentTypeTextNet.Pe.Library.Common;
 using ContentTypeTextNet.Pe.Main.Models.Data;
 using ContentTypeTextNet.Pe.Main.Models.Element.LauncherItemCustomize;
-using ContentTypeTextNet.Pe.Library.Common;
+using ContentTypeTextNet.Pe.Main.Models.Platform;
 using Microsoft.Extensions.Logging;
 
 namespace ContentTypeTextNet.Pe.Main.ViewModels.LauncherItemCustomize
@@ -21,7 +21,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.LauncherItemCustomize
 
         #endregion
 
-        public LauncherItemCustomizeEditorViewModel(LauncherItemCustomizeEditorElement model, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public LauncherItemCustomizeEditorViewModel(LauncherItemCustomizeEditorElement model, IContextDispatcher contextDispatcher, EnvironmentPathExecuteFileCache environmentPathExecuteFileCache, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(model, loggerFactory)
         {
             IsCloned = false;
@@ -35,8 +35,8 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.LauncherItemCustomize
 
             switch(Model.Kind) {
                 case LauncherItemKind.File: {
-                        var file = new LauncherItemCustomizeFileViewModel(Model, FileSelectRequest, ContextDispatcher, LoggerFactory);
-                        var env = new LauncherItemCustomizeEnvironmentVariableViewModel(Model, ContextDispatcher, LoggerFactory);
+                        var file = new LauncherItemCustomizeFileViewModel(Model, FileSelectRequest, ContextDispatcher, environmentPathExecuteFileCache, timeProvider, LoggerFactory);
+                        var env = new LauncherItemCustomizeEnvironmentVariableViewModel(Model, ContextDispatcher, timeProvider, LoggerFactory);
                         var redo = new LauncherItemCustomizeRedoViewModel(Model, ContextDispatcher, LoggerFactory);
 
                         items.Add(file);
@@ -58,7 +58,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.LauncherItemCustomize
                     break;
 
                 case LauncherItemKind.Separator: {
-                        var separator= new LauncherItemCustomizeSeparatorViewModel(Model, ContextDispatcher, LoggerFactory);
+                        var separator = new LauncherItemCustomizeSeparatorViewModel(Model, ContextDispatcher, LoggerFactory);
                         items.Add(separator);
                     }
                     break;
@@ -68,11 +68,11 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.LauncherItemCustomize
             }
 
             if(Model.Kind != LauncherItemKind.Separator) {
-                Tag = new LauncherItemCustomizeTagViewModel(Model, ContextDispatcher, LoggerFactory);
+                Tag = new LauncherItemCustomizeTagViewModel(Model, ContextDispatcher, timeProvider, LoggerFactory);
                 items.Add(Tag);
             }
 
-            Comment = new LauncherItemCustomizeCommentViewModel(Model, ContextDispatcher, LoggerFactory);
+            Comment = new LauncherItemCustomizeCommentViewModel(Model, ContextDispatcher, timeProvider, LoggerFactory);
             items.Add(Comment);
 
             CustomizeItems = items;

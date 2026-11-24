@@ -4,6 +4,7 @@ using System.IO;
 using ContentTypeTextNet.Pe.Bridge.Plugin;
 using ContentTypeTextNet.Pe.Main.Models.Manager;
 using ContentTypeTextNet.Pe.Library.Database;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using Microsoft.Extensions.Logging;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 
@@ -11,7 +12,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
 {
     public abstract class PluginContextFactoryBase
     {
-        protected PluginContextFactoryBase(IDatabaseBarrierPack databaseBarrierPack, IDatabaseDelayWriterPack databaseDelayWriterPack, IDatabaseStatementLoader databaseStatementLoader, EnvironmentParameters environmentParameters, IUserAgentManager userAgentManager, ILoggerFactory loggerFactory)
+        protected PluginContextFactoryBase(IDatabaseBarrierPack databaseBarrierPack, IDatabaseDelayWriterPack databaseDelayWriterPack, IDatabaseStatementLoader databaseStatementLoader, EnvironmentParameters environmentParameters, IUserAgentManager userAgentManager, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
         {
             LoggerFactory = loggerFactory;
             Logger = LoggerFactory.CreateLogger(GetType());
@@ -20,6 +21,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
             DatabaseStatementLoader = databaseStatementLoader;
             EnvironmentParameters = environmentParameters;
             UserAgentManager = userAgentManager;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
         }
 
         #region property
@@ -33,6 +35,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
         protected IDatabaseDelayWriterPack DatabaseDelayWriterPack { get; }
         protected IDatabaseStatementLoader DatabaseStatementLoader { get; }
         protected EnvironmentParameters EnvironmentParameters { get; }
+        protected IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
 
         protected IUserAgentManager UserAgentManager { get; }
 
@@ -91,9 +94,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
         protected virtual PluginPersistence CreatePluginPersistenceContext(IPluginInformation pluginInformation, IDatabaseContextPack databaseContextPack, bool isReadOnly)
         {
             var pluginPersistence = new PluginPersistence(
-                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseContextPack.Main, DatabaseStatementLoader, isReadOnly, LoggerFactory),
-                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseContextPack.Large, DatabaseStatementLoader, isReadOnly, LoggerFactory),
-                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseContextPack.Temporary, DatabaseStatementLoader, isReadOnly, LoggerFactory)
+                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseContextPack.Main, DatabaseStatementLoader, isReadOnly, DatabaseCommonStatusFactory, LoggerFactory),
+                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseContextPack.Large, DatabaseStatementLoader, isReadOnly, DatabaseCommonStatusFactory, LoggerFactory),
+                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseContextPack.Temporary, DatabaseStatementLoader, isReadOnly, DatabaseCommonStatusFactory, LoggerFactory)
             );
 
             return pluginPersistence;
@@ -109,9 +112,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
         protected virtual PluginPersistence CreatePluginPersistenceBarrier(IPluginInformation pluginInformation, IDatabaseBarrierPack databaseBarrierPack, bool isReadOnly)
         {
             var pluginPersistence = new PluginPersistence(
-                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseBarrierPack.Main, DatabaseStatementLoader, isReadOnly, LoggerFactory),
-                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseBarrierPack.Large, DatabaseStatementLoader, isReadOnly, LoggerFactory),
-                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseBarrierPack.Temporary, DatabaseStatementLoader, isReadOnly, LoggerFactory)
+                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseBarrierPack.Main, DatabaseStatementLoader, isReadOnly, DatabaseCommonStatusFactory, LoggerFactory),
+                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseBarrierPack.Large, DatabaseStatementLoader, isReadOnly, DatabaseCommonStatusFactory, LoggerFactory),
+                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseBarrierPack.Temporary, DatabaseStatementLoader, isReadOnly, DatabaseCommonStatusFactory, LoggerFactory)
             );
 
             return pluginPersistence;
@@ -127,9 +130,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
         protected virtual PluginPersistence CreatePluginPersistenceDelayWriter(IPluginInformation pluginInformation, IDatabaseBarrierPack databaseBarrierPack, IDatabaseDelayWriterPack databaseDelayWriterPack)
         {
             var pluginPersistence = new PluginPersistence(
-                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseBarrierPack.Main, databaseDelayWriterPack.Main, DatabaseStatementLoader, LoggerFactory),
-                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseBarrierPack.Large, databaseDelayWriterPack.Large, DatabaseStatementLoader, LoggerFactory),
-                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseBarrierPack.Temporary, databaseDelayWriterPack.Temporary, DatabaseStatementLoader, LoggerFactory)
+                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseBarrierPack.Main, databaseDelayWriterPack.Main, DatabaseStatementLoader, DatabaseCommonStatusFactory, LoggerFactory),
+                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseBarrierPack.Large, databaseDelayWriterPack.Large, DatabaseStatementLoader, DatabaseCommonStatusFactory, LoggerFactory),
+                new PluginPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseBarrierPack.Temporary, databaseDelayWriterPack.Temporary, DatabaseStatementLoader, DatabaseCommonStatusFactory, LoggerFactory)
             );
 
             return pluginPersistence;

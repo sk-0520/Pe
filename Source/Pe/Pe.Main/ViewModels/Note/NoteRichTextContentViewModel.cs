@@ -32,10 +32,10 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.Note
 
         #endregion
 
-        public NoteRichTextContentViewModel(NoteContentElement model, NoteConfiguration noteConfiguration, IClipboardManager clipboardManager, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public NoteRichTextContentViewModel(NoteContentElement model, NoteConfiguration noteConfiguration, IClipboardManager clipboardManager, IContextDispatcher contextDispatcher, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(model, noteConfiguration, clipboardManager, contextDispatcher, loggerFactory)
         {
-            TextChangeDelayAction = new DelayAction("RTF変更抑制", TimeSpan.FromSeconds(2), LoggerFactory);
+            TextChangeDelayAction = new DelayAction("RTF変更抑制", TimeSpan.FromSeconds(2), timeProvider, LoggerFactory);
             SelectionForegroundColor = Colors.Black;
             SelectionBackgroundColor = Colors.Yellow;
         }

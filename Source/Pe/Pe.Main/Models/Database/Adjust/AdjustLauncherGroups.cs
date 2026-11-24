@@ -7,8 +7,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Database.Adjust
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Minor Code Smell", "S101:Types should be named in PascalCase")]
     public class AdjustLauncherGroups: AdjustBase
     {
-        public AdjustLauncherGroups(IIdFactory idFactory, IDatabaseStatementLoader statementLoader, ILoggerFactory loggerFactory)
-            : base(statementLoader, loggerFactory)
+        public AdjustLauncherGroups(IIdFactory idFactory, IDatabaseStatementLoader statementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
+            : base(statementLoader, databaseCommonStatusFactory, loggerFactory)
         {
             IdFactory = idFactory;
         }

@@ -43,12 +43,16 @@ namespace ContentTypeTextNet.Pe.Main.Models.KeyAction
         private uint _selfJobInputId = 1234;
 
         #endregion
-        public KeyActionChecker(ILoggerFactory loggerFactory)
+
+        public KeyActionChecker(TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
+            TimeProvider = timeProvider;
             Logger = loggerFactory.CreateLogger(GetType());
         }
 
         #region property
+
+        private TimeProvider TimeProvider { get; }
 
         private ILogger Logger { get; }
 
@@ -111,7 +115,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.KeyAction
                 }
             }
 
-            var now = DateTime.UtcNow;
+            var now = TimeProvider.GetUtcNow().UtcDateTime;
 
             // 無効化
             foreach(var job in DisableJobs) {

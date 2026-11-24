@@ -2,23 +2,21 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using ContentTypeTextNet.Pe.Bridge.Models;
 using ContentTypeTextNet.Pe.Bridge.Plugin;
-using ContentTypeTextNet.Pe.Main.Models.Applications.Configuration;
+using ContentTypeTextNet.Pe.Library.Database;
+using ContentTypeTextNet.Pe.Library.DependencyInjection;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
+using ContentTypeTextNet.Pe.Main.Models.Applications.Configuration;
+using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
-using ContentTypeTextNet.Pe.Main.Models.Manager.Setting;
 using ContentTypeTextNet.Pe.Main.Models.Manager;
+using ContentTypeTextNet.Pe.Main.Models.Manager.Setting;
 using ContentTypeTextNet.Pe.Main.Models.Plugin;
 using ContentTypeTextNet.Pe.Main.Models.Plugin.Preferences;
 using ContentTypeTextNet.Pe.Main.Models.Telemetry;
-using ContentTypeTextNet.Pe.Main.ViewModels.Setting;
-using ContentTypeTextNet.Pe.Library.Database;
-using ContentTypeTextNet.Pe.Library.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 
 namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting.Factory
 {
@@ -86,6 +84,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting.Factory
                 DiContainer.Build<ILargeDatabaseBarrier>(),
                 DiContainer.Build<ITemporaryDatabaseBarrier>(),
                 DiContainer.Build<IDatabaseStatementLoader>(),
+                DiContainer.Build<IDatabaseCommonStatusFactory>(),
                 DiContainer.Build<IIdFactory>(),
                 DiContainer.Build<EnvironmentParameters>(),
                 DiContainer.Build<GeneralConfiguration>(),
@@ -97,6 +96,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting.Factory
                 DiContainer.Build<IMediaConverter>(),
                 DiContainer.Build<IPolicy>(),
                 DiContainer.Build<IContextDispatcher>(),
+                DiContainer.Build<TimeProvider>(),
                 DiContainer.Build<ILoggerFactory>()
             );
         }

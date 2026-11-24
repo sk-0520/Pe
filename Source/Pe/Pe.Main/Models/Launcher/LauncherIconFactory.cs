@@ -8,8 +8,10 @@ using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
+using ContentTypeTextNet.Pe.Main.Models.Platform;
 using ContentTypeTextNet.Pe.Main.Models.Plugin.Addon;
 using ContentTypeTextNet.Pe.Main.ViewModels.IconViewer;
 using Microsoft.Extensions.Logging;
@@ -18,12 +20,15 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
 {
     public class LauncherIconFactory: ILauncherItemId
     {
-        public LauncherIconFactory(LauncherItemId launcherItemId, LauncherItemKind launcherItemKind, ILauncherItemAddonFinder launcherItemAddonFinder, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, ILoggerFactory loggerFactory)
+        public LauncherIconFactory(LauncherItemId launcherItemId, LauncherItemKind launcherItemKind, ILauncherItemAddonFinder launcherItemAddonFinder, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, EnvironmentPathExecuteFileCache environmentPathExecuteFileCache, IDatabaseCommonStatusFactory databaseCommonStatusFactory, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             LoggerFactory = loggerFactory;
             Logger = LoggerFactory.CreateLogger(GetType());
             LauncherItemId = launcherItemId;
             LauncherItemKind = launcherItemKind;
+            EnvironmentPathExecuteFileCache = environmentPathExecuteFileCache;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
+            TimeProvider = timeProvider;
             LauncherItemAddonFinder = launcherItemAddonFinder;
             MainDatabaseBarrier = mainDatabaseBarrier;
             LargeDatabaseBarrier = largeDatabaseBarrier;
@@ -40,7 +45,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
         private IMainDatabaseBarrier MainDatabaseBarrier { get; }
         private ILargeDatabaseBarrier LargeDatabaseBarrier { get; }
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
-
+        private EnvironmentPathExecuteFileCache EnvironmentPathExecuteFileCache { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
+        private TimeProvider TimeProvider { get; }
         #endregion
 
         #region function
@@ -49,7 +56,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
         {
             switch(LauncherItemKind) {
                 case LauncherItemKind.File: {
-                        return new LauncherIconLoader(LauncherItemId, MainDatabaseBarrier, LargeDatabaseBarrier, DatabaseStatementLoader, contextDispatcher, LoggerFactory);
+                        return new LauncherIconLoader(LauncherItemId, MainDatabaseBarrier, LargeDatabaseBarrier, DatabaseStatementLoader, contextDispatcher, EnvironmentPathExecuteFileCache, DatabaseCommonStatusFactory, TimeProvider, LoggerFactory);
                     }
 
                 case LauncherItemKind.Addon: {

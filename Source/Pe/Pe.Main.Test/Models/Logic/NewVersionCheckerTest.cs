@@ -14,6 +14,7 @@ using ContentTypeTextNet.Pe.Main.Models.Logic;
 using ContentTypeTextNet.Pe.Main.Models.Manager;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Xunit;
@@ -66,8 +67,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
                     })
                 }))
             ;
-
-            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, mockLog.Factory);
+            var timeProvider = new FakeTimeProvider();
+            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, timeProvider, mockLog.Factory);
             var actual = await test.GetPluginVersionInfoByApiAsync(new Uri("http://localhost.invalid"), pluginId, CancellationToken.None);
             if(expectedIsNull) {
                 Assert.Null(actual);
@@ -140,7 +141,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
                 .Returns(Task.FromResult(new HttpResponseMessage(httpStatusCode)))
             ;
 
-            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, NullLoggerFactory.Instance);
+            var timeProvider = new FakeTimeProvider();
+            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, timeProvider, NullLoggerFactory.Instance);
             var actual = await test.RequestUpdateDataAsync(new Uri("http://localhost.invalid"), CancellationToken.None);
             Assert.Null(actual);
         }
@@ -160,7 +162,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
                     Content = new StringContent(json),
                 }))
             ;
-            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, NullLoggerFactory.Instance);
+            var timeProvider = new FakeTimeProvider();
+            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, timeProvider, NullLoggerFactory.Instance);
             var actual = await test.RequestUpdateDataAsync(new Uri("http://localhost.invalid"), CancellationToken.None);
             Assert.Null(actual);
         }
@@ -229,7 +232,9 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
                     Content = new StringContent(json)
                 }))
             ;
-            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, NullLoggerFactory.Instance);
+
+            var timeProvider = new FakeTimeProvider();
+            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, timeProvider, NullLoggerFactory.Instance);
             var actual = await test.RequestUpdateDataAsync(new Uri("http://localhost.invalid"), CancellationToken.None);
             Assert.NotNull(actual);
 
@@ -253,6 +258,23 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
         }
 
         [Fact]
+        public async Task CheckApplicationNewVersionAsync_注入時計をURLに使用する_Test()
+        {
+            var initial = new DateTimeOffset(2024, 5, 6, 7, 8, 9, TimeSpan.Zero);
+            var timeProvider = new FakeTimeProvider(initial);
+            var expectedUri = new Uri("http://localhost.invalid/" + initial.UtcDateTime.ToBinary());
+            Test.MockHttpUserAgent
+                .SendAsync(Arg.Is<HttpRequestMessage>(a => a.Method == HttpMethod.Get && a.RequestUri == expectedUri), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)));
+            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, timeProvider, NullLoggerFactory.Instance);
+
+            var actual = await test.CheckApplicationNewVersionAsync(new[] { "http://localhost.invalid/${CACHE-CLEAR}" }, CancellationToken.None);
+
+            Assert.Null(actual);
+            await Test.MockHttpUserAgent.Received(1).SendAsync(Arg.Is<HttpRequestMessage>(a => a.RequestUri == expectedUri), Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
         public async Task CheckApplicationNewVersionAsync_not_IsSuccessStatusCode_Test()
         {
             Test.MockHttpUserAgent
@@ -262,7 +284,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
                 )
                 .Returns(Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)))
             ;
-            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, NullLoggerFactory.Instance);
+            var timeProvider = new FakeTimeProvider();
+            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, timeProvider, NullLoggerFactory.Instance);
             var actual = await test.CheckApplicationNewVersionAsync(new[] { "http://localhost.invalid/version_check_url_item/1" }, CancellationToken.None);
             Assert.Null(actual);
         }
@@ -282,7 +305,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
                     Content = new StringContent(json),
                 }))
             ;
-            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, NullLoggerFactory.Instance);
+            var timeProvider = new FakeTimeProvider();
+            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, timeProvider, NullLoggerFactory.Instance);
 
             var actual = await test.CheckApplicationNewVersionAsync(new[] { "http://localhost.invalid/version_check_url_item/1" }, CancellationToken.None);
             Assert.Null(actual);
@@ -318,7 +342,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
                     "),
                 }))
             ;
-            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, NullLoggerFactory.Instance);
+            var timeProvider = new FakeTimeProvider();
+            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, timeProvider, NullLoggerFactory.Instance);
 
             var actual = await test.CheckApplicationNewVersionAsync(new[] { "http://localhost.invalid/version_check_url_item/1" }, CancellationToken.None);
             Assert.Null(actual);
@@ -354,7 +379,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
                     "),
                 }))
             ;
-            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, NullLoggerFactory.Instance);
+            var timeProvider = new FakeTimeProvider();
+            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, timeProvider, NullLoggerFactory.Instance);
 
             var actual = await test.CheckApplicationNewVersionAsync(new[] { "http://localhost.invalid/version_check_url_item/1" }, CancellationToken.None);
             Assert.Null(actual);
@@ -390,7 +416,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
                     "),
                 }))
             ;
-            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, NullLoggerFactory.Instance);
+            var timeProvider = new FakeTimeProvider();
+            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, timeProvider, NullLoggerFactory.Instance);
 
             var actual = await test.CheckApplicationNewVersionAsync(new[] { "http://localhost.invalid/version_check_url_item/1" }, CancellationToken.None);
             Assert.Null(actual);
@@ -439,7 +466,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
                     "),
                 }))
             ;
-            var test = new NewVersionChecker(new ApplicationInformation(new Version(1, 2, 3, 4), ProcessArchitecture.ApplicationArchitecture), Test.UserAgentManager, NullLoggerFactory.Instance);
+            var timeProvider = new FakeTimeProvider();
+            var test = new NewVersionChecker(new ApplicationInformation(new Version(1, 2, 3, 4), ProcessArchitecture.ApplicationArchitecture), Test.UserAgentManager, timeProvider, NullLoggerFactory.Instance);
 
             var actual = await test.CheckApplicationNewVersionAsync(new[] { "http://localhost.invalid/version_check_url_item/1" }, CancellationToken.None);
             Assert.NotNull(actual);
@@ -493,7 +521,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
                 }))
             ;
 
-            var test = new NewVersionChecker(new ApplicationInformation(new Version(1, 2, 3, 4), ProcessArchitecture.ApplicationArchitecture), Test.UserAgentManager, NullLoggerFactory.Instance);
+            var timeProvider = new FakeTimeProvider();
+            var test = new NewVersionChecker(new ApplicationInformation(new Version(1, 2, 3, 4), ProcessArchitecture.ApplicationArchitecture), Test.UserAgentManager, timeProvider, NullLoggerFactory.Instance);
             var actual = await test.CheckApplicationNewVersionAsync(new[] {
                 "http://localhost.invalid/version_check_url_item/1",
                 "http://localhost.invalid/version_check_url_item/2",
@@ -514,9 +543,22 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
         public void BuildPluginUriTest(string? expectedUrl, string? baseUrl, string pluginId, string pluginVersion)
         {
             var mockUserAgentManager = Substitute.For<IUserAgentManager>();
-            var test = new NewVersionChecker(new ApplicationInformation(new Version(1, 2, 3, 4), ProcessArchitecture.ApplicationArchitecture), mockUserAgentManager, NullLoggerFactory.Instance);
+            var timeProvider = new FakeTimeProvider();
+            var test = new NewVersionChecker(new ApplicationInformation(new Version(1, 2, 3, 4), ProcessArchitecture.ApplicationArchitecture), mockUserAgentManager, timeProvider, NullLoggerFactory.Instance);
             var actual = test.BuildPluginUri(baseUrl!, PluginId.Parse(pluginId), Version.Parse(pluginVersion));
             Assert.Equal(expectedUrl, actual?.ToString());
+        }
+
+        [Fact]
+        public void BuildPluginUri_注入時計をURLに使用する_Test()
+        {
+            var initial = new DateTimeOffset(2024, 5, 6, 7, 8, 9, TimeSpan.Zero);
+            var timeProvider = new FakeTimeProvider(initial);
+            var test = new NewVersionChecker(IgnoreApplicationProcessInformation, Test.UserAgentManager, timeProvider, NullLoggerFactory.Instance);
+
+            var actual = test.BuildPluginUri("http://localhost.invalid/${TIMESTAMP-NUMBER}", PluginId.NewId(), new Version(1, 2, 3));
+
+            Assert.Equal(new Uri("http://localhost.invalid/" + initial.UtcDateTime.ToBinary()), actual);
         }
 
         public static TheoryData<Version, IEnumerable<NewVersionItemData>> GetPluginNewVersionItem_null_Data => new()
@@ -573,7 +615,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
         public void GetPluginNewVersionItem_null_Test(Version pluginVersion, IEnumerable<NewVersionItemData> items)
         {
             var mockUserAgentManager = Substitute.For<IUserAgentManager>();
-            var test = new NewVersionChecker(new ApplicationInformation(new Version(1, 2, 3, 4), ProcessArchitecture.ApplicationArchitecture), mockUserAgentManager, NullLoggerFactory.Instance);
+            var timeProvider = new FakeTimeProvider();
+            var test = new NewVersionChecker(new ApplicationInformation(new Version(1, 2, 3, 4), ProcessArchitecture.ApplicationArchitecture), mockUserAgentManager, timeProvider, NullLoggerFactory.Instance);
             var actual = test.GetPluginNewVersionItem(pluginVersion, items);
             Assert.Null(actual);
         }
@@ -601,7 +644,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
             };
 
             var mockUserAgentManager = Substitute.For<IUserAgentManager>();
-            var test = new NewVersionChecker(new ApplicationInformation(new Version(1, 2, 3, 4), ProcessArchitecture.ApplicationArchitecture), mockUserAgentManager, NullLoggerFactory.Instance);
+            var timeProvider = new FakeTimeProvider();
+            var test = new NewVersionChecker(new ApplicationInformation(new Version(1, 2, 3, 4), ProcessArchitecture.ApplicationArchitecture), mockUserAgentManager, timeProvider, NullLoggerFactory.Instance);
             var actual = test.GetPluginNewVersionItem(pluginVersion, items);
             Assert.NotNull(actual);
             Assert.Equal(new Version(1, 2, 3, 7), actual.Version);

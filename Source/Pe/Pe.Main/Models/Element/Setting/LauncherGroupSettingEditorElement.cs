@@ -10,6 +10,7 @@ using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Element.LauncherGroup;
 using ContentTypeTextNet.Pe.Main.Models.Launcher;
@@ -20,7 +21,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
 {
     public class LauncherGroupSettingEditorElement: ElementBase, ILauncherGroupId
     {
-        public LauncherGroupSettingEditorElement(LauncherGroupId launcherGroupId, IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader statementLoader, IIdFactory idFactory, ILoggerFactory loggerFactory)
+        public LauncherGroupSettingEditorElement(LauncherGroupId launcherGroupId, IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader statementLoader, IIdFactory idFactory, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
             : base(loggerFactory)
         {
             LauncherGroupId = launcherGroupId;
@@ -28,6 +29,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
             MainDatabaseBarrier = mainDatabaseBarrier;
             DatabaseStatementLoader = statementLoader;
             IdFactory = idFactory;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
         }
 
         #region property
@@ -35,6 +37,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
         private IMainDatabaseBarrier MainDatabaseBarrier { get; }
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
         private IIdFactory IdFactory { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
 
         public string Name { get; set; } = string.Empty;
         public LauncherGroupKind Kind { get; set; }
@@ -90,13 +93,13 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
             var launcherFactory = new LauncherFactory(IdFactory, LoggerFactory);
 
             var launcherGroupsEntityDao = daoFactory.Create<LauncherGroupsEntityDao>();
-            launcherGroupsEntityDao.UpdateGroup(launcherGroupData, DatabaseCommonStatus.CreateCurrentAccount());
+            launcherGroupsEntityDao.UpdateGroup(launcherGroupData, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
             var launcherGroupItemsDao = daoFactory.Create<LauncherGroupItemsEntityDao>();
             launcherGroupItemsDao.DeleteGroupItemsByLauncherGroupId(LauncherGroupId);
 
             var currentMaxSequence = launcherGroupItemsDao.SelectMaxSequence(LauncherGroupId);
-            launcherGroupItemsDao.InsertNewItems(LauncherGroupId, launcherItemIds, currentMaxSequence + launcherFactory.GroupItemsStep, launcherFactory.GroupItemsStep, DatabaseCommonStatus.CreateCurrentAccount());
+            launcherGroupItemsDao.InsertNewItems(LauncherGroupId, launcherItemIds, currentMaxSequence + launcherFactory.GroupItemsStep, launcherFactory.GroupItemsStep, DatabaseCommonStatusFactory.CreateCurrentAccount());
         }
 
         #endregion

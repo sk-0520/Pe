@@ -14,6 +14,7 @@ using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Configuration;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Launcher;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
@@ -24,12 +25,13 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Startup
 {
     public class ImportProgramsElement: ServiceLocatorElementBase
     {
-        public ImportProgramsElement(LauncherItemConfiguration launcherItemConfiguration, IMainDatabaseBarrier databaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IWindowManager windowManager, IIdFactory idFactory, IDiContainer diContainer, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public ImportProgramsElement(LauncherItemConfiguration launcherItemConfiguration, IMainDatabaseBarrier databaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, IWindowManager windowManager, IIdFactory idFactory, IDiContainer diContainer, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
             : base(diContainer, loggerFactory)
         {
             LauncherItemConfiguration = launcherItemConfiguration;
             DatabaseBarrier = databaseBarrier;
             DatabaseStatementLoader = databaseStatementLoader;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
             WindowManager = windowManager;
             IdFactory = idFactory;
             ContextDispatcher = contextDispatcher;
@@ -41,6 +43,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Startup
 
         private IMainDatabaseBarrier DatabaseBarrier { get; }
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
         private IWindowManager WindowManager { get; }
         private IIdFactory IdFactory { get; }
         private IContextDispatcher ContextDispatcher { get; }
@@ -148,13 +151,13 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Startup
 
                 foreach(var importItem in importItems) {
                     // db ランチャーアイテム突っ込んで
-                    launcherItemsDao.InsertLauncherItem(importItem.Data.Item, DatabaseCommonStatus.CreateCurrentAccount());
+                    launcherItemsDao.InsertLauncherItem(importItem.Data.Item, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                     // ランチャー種別で突っ込むデータ追加して
                     switch(importItem.Data.Item.Kind) {
                         case LauncherItemKind.File:
-                            launcherFilesDao.InsertFile(importItem.Data.Item.LauncherItemId, importItem.Data.File, DatabaseCommonStatus.CreateCurrentAccount());
-                            launcherRedoItemsEntityDao.InsertRedoItem(importItem.Data.Item.LauncherItemId, LauncherRedoData.GetDisable(), DatabaseCommonStatus.CreateCurrentAccount());
+                            launcherFilesDao.InsertFile(importItem.Data.Item.LauncherItemId, importItem.Data.File, DatabaseCommonStatusFactory.CreateCurrentAccount());
+                            launcherRedoItemsEntityDao.InsertRedoItem(importItem.Data.Item.LauncherItemId, LauncherRedoData.GetDisable(), DatabaseCommonStatusFactory.CreateCurrentAccount());
                             break;
 
                         default:
@@ -162,18 +165,18 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Startup
                     }
 
                     // db タグ突っ込んで
-                    launcherTagsDao.InsertTags(importItem.Data.Item.LauncherItemId, importItem.Tags, DatabaseCommonStatus.CreateCurrentAccount());
+                    launcherTagsDao.InsertTags(importItem.Data.Item.LauncherItemId, importItem.Tags, DatabaseCommonStatusFactory.CreateCurrentAccount());
                 }
 
                 // db グループ作る
                 var launcherGroupsDao = daoFactory.Create<LauncherGroupsEntityDao>();
                 var groupStep = launcherFactory.GroupItemStep;
                 group.Sequence = launcherGroupsDao.SelectMaxSequence() + groupStep;
-                launcherGroupsDao.InsertNewGroup(group, DatabaseCommonStatus.CreateCurrentAccount());
+                launcherGroupsDao.InsertNewGroup(group, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                 var launcherGroupItemsDao = daoFactory.Create<LauncherGroupItemsEntityDao>();
                 var currentMaxSequence = launcherGroupItemsDao.SelectMaxSequence(group.LauncherGroupId);
-                launcherGroupItemsDao.InsertNewItems(group.LauncherGroupId, importItems.Select(i => i.Data.Item.LauncherItemId), currentMaxSequence + launcherFactory.GroupItemsStep, launcherFactory.GroupItemsStep, DatabaseCommonStatus.CreateCurrentAccount());
+                launcherGroupItemsDao.InsertNewItems(group.LauncherGroupId, importItems.Select(i => i.Data.Item.LauncherItemId), currentMaxSequence + launcherFactory.GroupItemsStep, launcherFactory.GroupItemsStep, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                 context.Commit();
             }

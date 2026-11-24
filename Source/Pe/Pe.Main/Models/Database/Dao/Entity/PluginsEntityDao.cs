@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ContentTypeTextNet.Pe.Bridge.Models;
 using ContentTypeTextNet.Pe.Bridge.Models.Data;
-using ContentTypeTextNet.Pe.Main.Models.Data;
 using ContentTypeTextNet.Pe.Library.Database;
+using ContentTypeTextNet.Pe.Main.Models.Data;
 using Microsoft.Extensions.Logging;
 
 namespace ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity
@@ -149,12 +150,12 @@ namespace ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity
             return Context.UpdateByKeyOrNothing(statement, dto);
         }
 
-        public bool UpdatePluginRunningState(PluginId pluginId, Version pluginVersion, Version applicationVersion, IDatabaseCommonStatus databaseCommonStatus)
+        public bool UpdatePluginRunningState(PluginId pluginId, Version pluginVersion, Version applicationVersion, [DateTimeKind(DateTimeKind.Utc)] DateTime lastUseTimestamp, IDatabaseCommonStatus databaseCommonStatus)
         {
             var statement = LoadStatement();
             var parameter = databaseCommonStatus.CreateCommonDtoMapping();
             parameter[Column.PluginId] = pluginId;
-            parameter[Column.LastUseTimestamp] = DateTime.UtcNow; // DAO層でまぁいっかぁ
+            parameter[Column.LastUseTimestamp] = lastUseTimestamp;
             parameter[Column.LastUsePluginVersion] = pluginVersion;
             parameter[Column.LastUseAppVersion] = applicationVersion;
 

@@ -16,10 +16,12 @@ namespace ContentTypeTextNet.Pe.Main.Models.Database
 {
     public class DatabaseSetupper
     {
-        public DatabaseSetupper(IIdFactory idFactory, IDatabaseStatementLoader statementLoader, ILoggerFactory loggerFactory)
+        public DatabaseSetupper(IIdFactory idFactory, IDatabaseStatementLoader statementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
         {
             IdFactory = idFactory;
             StatementLoader = statementLoader;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
+            CommonStatus = databaseCommonStatusFactory.CreateCurrentAccount();
             LoggerFactory = loggerFactory;
             Logger = loggerFactory.CreateLogger(GetType());
         }
@@ -27,11 +29,12 @@ namespace ContentTypeTextNet.Pe.Main.Models.Database
         #region property
         private IIdFactory IdFactory { get; }
         private IDatabaseStatementLoader StatementLoader { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
         /// <inheritdoc cref="ILoggerFactory"/>
         private ILoggerFactory LoggerFactory { get; }
         /// <inheritdoc cref="ILogger"/>
         private ILogger Logger { get; }
-        private IDatabaseCommonStatus CommonStatus { get; } = DatabaseCommonStatus.CreateCurrentAccount();
+        private IDatabaseCommonStatus CommonStatus { get; }
 
         #endregion
 

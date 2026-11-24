@@ -36,12 +36,13 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.Manager
 
         #endregion
 
-        public ManagerViewModel(ApplicationManager applicationManager, IKeyGestureGuide keyGestureGuide, IUserTracker userTracker, ILoggerFactory loggerFactory)
+        public ManagerViewModel(ApplicationManager applicationManager, IKeyGestureGuide keyGestureGuide, IUserTracker userTracker, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(loggerFactory)
         {
             ApplicationManager = applicationManager;
             KeyGestureGuide = keyGestureGuide;
             UserTracker = userTracker;
+            TimeProvider = timeProvider;
 
             LauncherToolbarCollection = ApplicationManager.GetLauncherNotifyCollection();
             LauncherToolbarItems = LauncherToolbarCollection.ViewModels;
@@ -62,11 +63,18 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.Manager
         #region property
 
         // 月初だけ windows アイコンを古くする(理由はない)
-        public bool ShowPlatformOldVersion => DateTime.Now.Day == 1;
-
+        public bool ShowPlatformOldVersion
+        {
+            get
+            {
+                var now = TimeProvider.GetLocalNow().LocalDateTime;
+                return now.Day == 1;
+            }
+        }
         private ApplicationManager ApplicationManager { get; }
         private IKeyGestureGuide KeyGestureGuide { get; }
         private IUserTracker UserTracker { get; }
+        private TimeProvider TimeProvider { get; }
 
         private ModelViewModelObservableCollectionManager<LauncherToolbarElement, LauncherToolbarNotifyAreaViewModel> LauncherToolbarCollection { get; }
         public ReadOnlyObservableCollection<LauncherToolbarNotifyAreaViewModel> LauncherToolbarItems { get; }

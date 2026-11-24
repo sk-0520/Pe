@@ -21,3 +21,7 @@ AI エージェント用メモリ。AI エージェントが自由に追記・�
 ### 2026-11-21
 
 * エージェントが保持不要な一時ファイルを作成する場合は `.gitignore` を確認し、リポジトリルートに `_` で始まるディレクトリを作成して格納する。ルートの `.gitignore` は `/_*/` でこれらを除外している。
+
+### 2026-12-02
+
+* `TimeProvider` は一部例外を残しつつ依存の伝搬を先行し、日時取得・経過時間計測・待機などでの利用は必要に応じて随時対応する。既に利用済みの箇所もあるが、伝搬済みでも利用への置換が完了したとは限らない。タイマー、特に UI の `DispatcherTimer` は挙動への影響を考慮して別途判断する。関連: `Source/Pe/Pe.Main/Models/Applications/ApplicationInitializer.cs`、`Source/Pe/Pe.Main/Models/Logic/Cron.cs`。

@@ -11,9 +11,10 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
 {
     internal class ApplicationUpdateScriptFactory
     {
-        public ApplicationUpdateScriptFactory(EnvironmentParameters environmentParameters, ILoggerFactory loggerFactory)
+        public ApplicationUpdateScriptFactory(EnvironmentParameters environmentParameters, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             EnvironmentParameters = environmentParameters;
+            TimeProvider = timeProvider;
             LoggerFactory = loggerFactory;
             Logger = LoggerFactory.CreateLogger(GetType());
         }
@@ -21,6 +22,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
         #region property
 
         private EnvironmentParameters EnvironmentParameters { get; }
+        private TimeProvider TimeProvider { get; }
         /// <inheritdoc cref="ILoggerFactory"/>
         private ILoggerFactory LoggerFactory { get; }
         /// <inheritdoc cref="ILogger"/>
@@ -32,7 +34,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
 
         public ILauncherExecutePathParameter CreateUpdateExecutePathParameter(FileInfo scriptSourceFIle, DirectoryInfo scriptDirectory, DirectoryInfo sourceDirectory, DirectoryInfo destinationDirectory)
         {
-            var environmentExecuteFile = new EnvironmentExecuteFile(LoggerFactory);
+            var environmentExecuteFile = new EnvironmentExecuteFile(TimeProvider, LoggerFactory);
 
             var powerShellArguments = new PowerShellArguments();
             var psResult = powerShellArguments.GetPowerShellFromCommandName(environmentExecuteFile);

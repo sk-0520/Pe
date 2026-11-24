@@ -8,6 +8,7 @@ using ContentTypeTextNet.Pe.Bridge.Plugin;
 using ContentTypeTextNet.Pe.Bridge.Plugin.Theme;
 using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Manager;
 using ContentTypeTextNet.Pe.Plugins.DefaultTheme;
 using Microsoft.Extensions.Logging;
@@ -27,7 +28,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin.Theme
         private DefaultTheme? _defaultTheme;
 
         #endregion
-        public ThemeContainer(IDatabaseBarrierPack databaseBarrierPack, IDatabaseDelayWriterPack databaseDelayWriterPack, IDatabaseStatementLoader databaseStatementLoader, EnvironmentParameters environmentParameters, IUserAgentManager userAgentManager, IViewManager viewManager, IPlatformTheme platformTheme, IImageLoader imageLoader, IMediaConverter mediaConverter, IPolicy policy, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public ThemeContainer(IDatabaseBarrierPack databaseBarrierPack, IDatabaseDelayWriterPack databaseDelayWriterPack, IDatabaseStatementLoader databaseStatementLoader, EnvironmentParameters environmentParameters, IUserAgentManager userAgentManager, IViewManager viewManager, IPlatformTheme platformTheme, IImageLoader imageLoader, IMediaConverter mediaConverter, IPolicy policy, IContextDispatcher contextDispatcher, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
         {
             LoggerFactory = loggerFactory;
             Logger = LoggerFactory.CreateLogger(GetType());
@@ -37,6 +38,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin.Theme
             DatabaseStatementLoader = databaseStatementLoader;
             EnvironmentParameters = environmentParameters;
             UserAgentManager = userAgentManager;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
 
             ViewManager = viewManager;
             PlatformTheme = platformTheme;
@@ -57,6 +59,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin.Theme
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
         private EnvironmentParameters EnvironmentParameters { get; }
         private IUserAgentManager UserAgentManager { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
 
         private IViewManager ViewManager { get; }
         private IPlatformTheme PlatformTheme { get; }
@@ -139,7 +142,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin.Theme
             if(!CurrentThemeIsDefaultTheme) {
                 if(!DefaultTheme.IsLoaded(PluginKind.Theme)) {
                     Logger.LogInformation("標準テーマ先生準備できておらず。");
-                    var pluginContextFactory = new PluginContextFactory(DatabaseBarrierPack, DatabaseDelayWriterPack, DatabaseStatementLoader, EnvironmentParameters, UserAgentManager, LoggerFactory);
+                    var pluginContextFactory = new PluginContextFactory(DatabaseBarrierPack, DatabaseDelayWriterPack, DatabaseStatementLoader, EnvironmentParameters, UserAgentManager, DatabaseCommonStatusFactory, LoggerFactory);
                     using(var readerPack = DatabaseBarrierPack.WaitRead()) {
                         using var loadContext = pluginContextFactory.CreateLoadContext(DefaultTheme.PluginInformation, readerPack);
                         DefaultTheme.Load(PluginKind.Theme, loadContext);

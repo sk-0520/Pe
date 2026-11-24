@@ -25,10 +25,11 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
 
         #endregion
 
-        public SettingContainerElement(IDiContainer diContainer, PauseReceiveLogDelegate pauseReceiveLog, ISettingElementFactory settingElementFactory, ILoggerFactory loggerFactory)
+        public SettingContainerElement(IDiContainer diContainer, PauseReceiveLogDelegate pauseReceiveLog, ISettingElementFactory settingElementFactory, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
             : base(diContainer, loggerFactory)
         {
             PluginContainer = ServiceLocator.Build<PluginContainer>();
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
 
             GeneralsSettingEditor = settingElementFactory.CreateGeneralsSettingEditorElement(PluginContainer.Theme.Plugins);
             LauncherItemsSettingEditor = settingElementFactory.CreateLauncherItemsSettingEditorElement(AllLauncherItems, PluginContainer);
@@ -75,6 +76,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
         public IReadOnlyList<SettingEditorElementBase> Editors { get; }
 
         private PluginContainer PluginContainer { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
 
         #endregion
 
@@ -86,7 +88,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
                 ServiceLocator.Get<IMainDatabaseBarrier>(),
                 ServiceLocator.Get<ILargeDatabaseBarrier>(),
                 ServiceLocator.Get<ITemporaryDatabaseBarrier>(),
-                DatabaseCommonStatus.CreateCurrentAccount()
+                DatabaseCommonStatusFactory.CreateCurrentAccount()
             );
             using(pack) {
                 foreach(var editor in Editors) {

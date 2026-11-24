@@ -7,6 +7,7 @@ using ContentTypeTextNet.Pe.Library.Common;
 using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using Microsoft.Extensions.Logging;
 
 namespace ContentTypeTextNet.Pe.Main.Models.Applications
@@ -158,12 +159,12 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
 
         #region function
 
-        public static ApplicationDatabaseAccessorPack Create(ApplicationDatabaseFactoryPack factoryPack, ILoggerFactory loggerFactory)
+        public static ApplicationDatabaseAccessorPack Create(ApplicationDatabaseFactoryPack factoryPack, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             return new ApplicationDatabaseAccessorPack(
-                new ApplicationDatabaseAccessor(factoryPack.Main, loggerFactory),
-                new ApplicationDatabaseAccessor(factoryPack.Large, loggerFactory),
-                new ApplicationDatabaseAccessor(factoryPack.Temporary, loggerFactory)
+                new ApplicationDatabaseAccessor(factoryPack.Main, timeProvider, loggerFactory),
+                new ApplicationDatabaseAccessor(factoryPack.Large, timeProvider, loggerFactory),
+                new ApplicationDatabaseAccessor(factoryPack.Temporary, timeProvider, loggerFactory)
             );
         }
 
@@ -265,24 +266,27 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
         }
 
         #endregion
-        public ApplicationDatabaseBarrierPack(ApplicationDatabaseBarrier main, ApplicationDatabaseBarrier large, ApplicationDatabaseBarrier temporary)
+        public ApplicationDatabaseBarrierPack(ApplicationDatabaseBarrier main, ApplicationDatabaseBarrier large, ApplicationDatabaseBarrier temporary, IDatabaseCommonStatusFactory databaseCommonStatusFactory)
             : base(main, large, temporary)
-        { }
+        {
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
+        }
 
         #region property
 
         Barriers? CurrentBarriers { get; set; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
 
         #endregion
 
         #region function
 
-        public static ApplicationDatabaseAccessorPack Create(ApplicationDatabaseFactoryPack factoryPack, ILoggerFactory loggerFactory)
+        public static ApplicationDatabaseAccessorPack Create(ApplicationDatabaseFactoryPack factoryPack, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             return new ApplicationDatabaseAccessorPack(
-                new ApplicationDatabaseAccessor(factoryPack.Main, loggerFactory),
-                new ApplicationDatabaseAccessor(factoryPack.Large, loggerFactory),
-                new ApplicationDatabaseAccessor(factoryPack.Temporary, loggerFactory)
+                new ApplicationDatabaseAccessor(factoryPack.Main, timeProvider, loggerFactory),
+                new ApplicationDatabaseAccessor(factoryPack.Large, timeProvider, loggerFactory),
+                new ApplicationDatabaseAccessor(factoryPack.Temporary, timeProvider, loggerFactory)
             );
         }
 
@@ -308,7 +312,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
                 throw new InvalidOperationException();
             }
 
-            CurrentBarriers = new Barriers(WaitReadCore(Main), WaitReadCore(Large), WaitReadCore(Temporary), DatabaseCommonStatus.CreateCurrentAccount(), true);
+            CurrentBarriers = new Barriers(WaitReadCore(Main), WaitReadCore(Large), WaitReadCore(Temporary), DatabaseCommonStatusFactory.CreateCurrentAccount(), true);
             CurrentBarriers.Disposing += CurrentBarriers_Disposing;
             return CurrentBarriers;
         }
@@ -321,7 +325,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
                 throw new InvalidOperationException();
             }
 
-            CurrentBarriers = new Barriers(WaitWriteCore(Main), WaitWriteCore(Large), WaitWriteCore(Temporary), DatabaseCommonStatus.CreateCurrentAccount(), false);
+            CurrentBarriers = new Barriers(WaitWriteCore(Main), WaitWriteCore(Large), WaitWriteCore(Temporary), DatabaseCommonStatusFactory.CreateCurrentAccount(), false);
             CurrentBarriers.Disposing += CurrentBarriers_Disposing;
             return CurrentBarriers;
         }

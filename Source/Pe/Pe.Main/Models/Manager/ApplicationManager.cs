@@ -85,6 +85,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
 #endif
 
             ApplicationDiContainer = initializer.DiContainer ?? throw new ArgumentNullException(nameof(initializer) + "." + nameof(initializer.DiContainer));
+            TimeProvider = ApplicationDiContainer.Build<TimeProvider>();
+            DatabaseCommonStatusFactory = ApplicationDiContainer.Build<IDatabaseCommonStatusFactory>();
             var customConfiguration = ApplicationDiContainer.Get<ApplicationConfiguration>();
 
             PlatformThemeLoader = ApplicationDiContainer.Build<PlatformThemeLoader>();
@@ -143,9 +145,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
             fullscreenWatcher.ExcludeToolWindow = fullscreen.ExcludeToolWindow;
             ApplicationDiContainer.Register<IFullscreenWatcher, FullscreenWatcher>(fullscreenWatcher);
 
-            KeyboradHooker = new KeyboardHook(LoggerFactory);
-            MouseHooker = new MouseHook(LoggerFactory);
-            KeyActionChecker = new KeyActionChecker(LoggerFactory);
+            KeyboradHooker = new KeyboardHook(ApplicationDiContainer.Build<TimeProvider>(), LoggerFactory);
+            MouseHooker = new MouseHook(ApplicationDiContainer.Build<TimeProvider>(), LoggerFactory);
+            KeyActionChecker = new KeyActionChecker(ApplicationDiContainer.Build<TimeProvider>(), LoggerFactory);
             KeyActionAssistant = new KeyActionAssistant(LoggerFactory);
 
             CronScheduler = ApplicationDiContainer.Build<CronScheduler>();
@@ -171,6 +173,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
         private ApplicationLogging Logging { get; set; }
         private ILoggerFactory LoggerFactory => Logging.Factory;
         private ApplicationDiContainer ApplicationDiContainer { get; set; }
+        private TimeProvider TimeProvider { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
         private bool IsFirstStartup { get; }
         /// <inheritdoc cref="ApplicationInitializer.SkipStartup"/>
         private bool SkipStartup { get; }
@@ -284,7 +288,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
             var settingDatabasePack = container.Build<IDatabaseAccessorPack>();
             PersistenceHelper.Copy(workingDatabasePack.Temporary, settingDatabasePack.Temporary);
 
-            var settingElement = new SettingContainerElement(container, Logging.PauseReceiveLog, container.Build<ISettingElementFactory>(), container.Build<ILoggerFactory>());
+            var settingElement = new SettingContainerElement(container, Logging.PauseReceiveLog, container.Build<ISettingElementFactory>(), container.Build<IDatabaseCommonStatusFactory>(), container.Build<ILoggerFactory>());
             await settingElement.InitializeAsync(cancellationToken);
             var windowItem = OrderManager.CreateSettingWindow(settingElement);
             WindowManager.Register(windowItem);
@@ -513,7 +517,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
             var pressedOptionConverter = new PressedOptionConverter();
 
             using(var context = mainBarrier.WaitWrite()) {
-                var status = new DatabaseCommonStatus() {
+                var status = new DatabaseCommonStatus(ApplicationDiContainer.Build<TimeProvider>()) {
                     Account = "🍶",
                     ProgramName = "🍻",
                     ProgramVersion = BuildStatus.Version,
@@ -648,6 +652,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
         {
             var pluginContextFactory = ApplicationDiContainer.Build<PluginContextFactory>();
             var environmentParameters = ApplicationDiContainer.Build<EnvironmentParameters>();
+            var timeProvider = ApplicationDiContainer.Build<TimeProvider>();
 
             // プラグイン情報取得
             var pluginStateItems = ApplicationDiContainer.Build<IMainDatabaseBarrier>().ReadData(c => {
@@ -664,7 +669,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
                     ApplicationDiContainer.Build<IMainDatabaseBarrier>(),
                     ApplicationDiContainer.Build<ILargeDatabaseBarrier>(),
                     ApplicationDiContainer.Build<ITemporaryDatabaseBarrier>(),
-                    DatabaseCommonStatus.CreateCurrentAccount()
+                    DatabaseCommonStatusFactory.CreateCurrentAccount()
                 );
                 try {
                     var uninstaller = ApplicationDiContainer.Build<PluginUninstaller>(pack, environmentParameters.MachinePluginModuleDirectory);
@@ -745,16 +750,16 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
                         }
 
                         if(pluginsEntityDao.SelectExistsPlugin(pluginLoadStateItem.PluginId)) {
-                            pluginsEntityDao.UpdatePluginStateData(pluginStateData, DatabaseCommonStatus.CreateCurrentAccount());
+                            pluginsEntityDao.UpdatePluginStateData(pluginStateData, DatabaseCommonStatusFactory.CreateCurrentAccount());
                         } else {
-                            pluginsEntityDao.InsertPluginStateData(pluginStateData, DatabaseCommonStatus.CreateCurrentAccount());
+                            pluginsEntityDao.InsertPluginStateData(pluginStateData, DatabaseCommonStatusFactory.CreateCurrentAccount());
                         }
 
                         // 読み込みOKの際に更新URLの再設定
                         if(pluginLoadStateItem.Plugin != null) {
                             pluginVersionChecksEntityDao.DeletePluginVersionChecks(pluginLoadStateItem.PluginId);
                             foreach(var countUrl in pluginLoadStateItem.Plugin.PluginInformation.PluginVersions.CheckUrls.Counting()) {
-                                pluginVersionChecksEntityDao.InsertPluginVersionCheckUrl(pluginLoadStateItem.PluginId, countUrl.Number * PluginUtility.CheckVersionStep, countUrl.Value, DatabaseCommonStatus.CreateCurrentAccount());
+                                pluginVersionChecksEntityDao.InsertPluginVersionCheckUrl(pluginLoadStateItem.PluginId, countUrl.Number * PluginUtility.CheckVersionStep, countUrl.Value, DatabaseCommonStatusFactory.CreateCurrentAccount());
                             }
                         }
                     }
@@ -880,7 +885,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
                             initializedPluginItem.plugin.PluginInformation.PluginIdentifiers.PluginId,
                             initializedPluginItem.plugin.PluginInformation.PluginVersions.PluginVersion,
                             BuildStatus.Version,
-                            DatabaseCommonStatus.CreateCurrentAccount()
+                            timeProvider.GetUtcNow().UtcDateTime,
+                            DatabaseCommonStatusFactory.CreateCurrentAccount()
                         );
                     }
 
@@ -1136,7 +1142,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
 
         public ManagerViewModel CreateViewModel()
         {
-            var viewModel = new ManagerViewModel(this, ApplicationDiContainer.Build<IKeyGestureGuide>(), ApplicationDiContainer.Build<IUserTracker>(), LoggerFactory);
+            var viewModel = new ManagerViewModel(this, ApplicationDiContainer.Build<IKeyGestureGuide>(), ApplicationDiContainer.Build<IUserTracker>(), ApplicationDiContainer.Build<TimeProvider>(), LoggerFactory);
             return viewModel;
         }
 
@@ -1335,7 +1341,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
                 var contextDispatcher = ApplicationDiContainer.Build<IContextDispatcher>();
 
                 foreach(var widget in PluginContainer.Addon.GetWidgets()) {
-                    var element = new WidgetElement(widget, widget.Addon, widgetAddonContextFactory, mainDatabaseBarrier, mainDatabaseDelayWriter, databaseStatementLoader, cultureService, WindowManager, NotifyManager, environmentParameters, contextDispatcher, LoggerFactory);
+                    var element = new WidgetElement(widget, widget.Addon, widgetAddonContextFactory, mainDatabaseBarrier, mainDatabaseDelayWriter, databaseStatementLoader, cultureService, WindowManager, NotifyManager, environmentParameters, contextDispatcher, DatabaseCommonStatusFactory, LoggerFactory);
                     await element.InitializeAsync(cancellationToken);
                     Widgets.Add(element);
                 }
@@ -1587,7 +1593,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
             Logger.LogInformation("再起動開始");
 
             var environmentParameters = ApplicationDiContainer.Build<EnvironmentParameters>();
-            var environmentExecuteFile = new EnvironmentExecuteFile(LoggerFactory);
+            var environmentExecuteFile = ApplicationDiContainer.Build<EnvironmentExecuteFile>();
 
             var powerShellArguments = new PowerShellArguments();
             var psResult = powerShellArguments.GetPowerShellFromCommandName(environmentExecuteFile);
@@ -1703,7 +1709,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
             BackupSettings(
                 environmentParameters.UserSettingDirectory,
                 environmentParameters.UserBackupDirectory,
-                DateTime.Now.ToString("yyyy-MM-ddTHH-mm-ss", CultureInfo.InvariantCulture) + "_ver." + versionConverter.ConvertDisplayVersion(BuildStatus.Version, "-"),
+                TimeProvider.GetLocalNow().LocalDateTime.ToString("yyyy-MM-ddTHH-mm-ss", CultureInfo.InvariantCulture) + "_ver." + versionConverter.ConvertDisplayVersion(BuildStatus.Version, "-"),
                 environmentParameters.ApplicationConfiguration.Backup.SettingCount,
                 userBackupDirectoryPath
             );
@@ -1772,7 +1778,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
         {
             var environmentParameters = ApplicationDiContainer.Get<EnvironmentParameters>();
             var versionConverter = new VersionConverter();
-            var timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HHmmss_fff'Z'", CultureInfo.InvariantCulture);
+            var timestamp = TimeProvider.GetUtcNow().UtcDateTime.ToString("yyyy-MM-dd'T'HHmmss_fff'Z'", CultureInfo.InvariantCulture);
             var fileName = versionConverter.ConvertFileName(timestamp, BuildStatus.Version, BuildStatus.Revision, "dmp");
             var filePath = Path.Combine(environmentParameters.TemporaryCrashReportDirectory.FullName, fileName);
 

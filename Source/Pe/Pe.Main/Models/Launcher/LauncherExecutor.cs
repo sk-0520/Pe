@@ -132,7 +132,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
 
     public class LauncherExecutor
     {
-        public LauncherExecutor(EnvironmentPathExecuteFileCache environmentPathExecuteFileCache, IOrderManager orderManager, INotifyManager notifyManager, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public LauncherExecutor(EnvironmentPathExecuteFileCache environmentPathExecuteFileCache, IOrderManager orderManager, INotifyManager notifyManager, IContextDispatcher contextDispatcher, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             LoggerFactory = loggerFactory;
             Logger = LoggerFactory.CreateLogger(GetType());
@@ -140,6 +140,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
             NotifyManager = notifyManager;
             ContextDispatcher = contextDispatcher;
             EnvironmentPathExecuteFileCache = environmentPathExecuteFileCache;
+            TimeProvider = timeProvider;
         }
 
         #region property
@@ -152,7 +153,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
         /// <inheritdoc cref="ILogger"/>
         private ILogger Logger { get; }
         private EnvironmentPathExecuteFileCache EnvironmentPathExecuteFileCache { get; }
-
+        private TimeProvider TimeProvider { get; }
         #endregion
 
         #region function
@@ -229,7 +230,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
             RedoExecutor? redoExecutor = null;
             if(redoData.RedoMode != RedoMode.None) {
                 redoExecutor = new RedoExecutor(
-                    new LauncherExecutor(EnvironmentPathExecuteFileCache, OrderManager, NotifyManager, ContextDispatcher, LoggerFactory),
+                    new LauncherExecutor(EnvironmentPathExecuteFileCache, OrderManager, NotifyManager, ContextDispatcher, TimeProvider, LoggerFactory),
                     result,
                     new RedoParameter(
                         pathParameter,
@@ -239,6 +240,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
                         screen
                     ),
                     NotifyManager,
+                    TimeProvider,
                     LoggerFactory
                 );
             }
@@ -297,7 +299,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
             ArgumentNullException.ThrowIfNull(pathParameter);
 
             var path = Environment.ExpandEnvironmentVariables(pathParameter.Path ?? string.Empty);
-            var fullPath = EnvironmentPathExecuteFileCache.ToFullPathIfExistsCommand(path, LoggerFactory);
+            var fullPath = EnvironmentPathExecuteFileCache.ToFullPathIfExistsCommand(path, TimeProvider, LoggerFactory);
             try {
                 var systemExecutor = new SystemExecutor();
                 var process = systemExecutor.OpenDirectoryWithFileSelect(fullPath);
@@ -319,7 +321,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
             ArgumentNullException.ThrowIfNull(pathParameter);
 
             var path = Environment.ExpandEnvironmentVariables(pathParameter.WorkDirectoryPath ?? string.Empty);
-            var fullPath = EnvironmentPathExecuteFileCache.ToFullPathIfExistsCommand(path, LoggerFactory);
+            var fullPath = EnvironmentPathExecuteFileCache.ToFullPathIfExistsCommand(path, TimeProvider, LoggerFactory);
             try {
                 var systemExecutor = new SystemExecutor();
                 var process = systemExecutor.ExecuteFile(fullPath);
@@ -340,7 +342,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
             ArgumentNullException.ThrowIfNull(pathParameter);
 
             var path = Environment.ExpandEnvironmentVariables(pathParameter.Path ?? string.Empty);
-            var fullPath = EnvironmentPathExecuteFileCache.ToFullPathIfExistsCommand(path, LoggerFactory);
+            var fullPath = EnvironmentPathExecuteFileCache.ToFullPathIfExistsCommand(path, TimeProvider, LoggerFactory);
             var systemExecutor = new SystemExecutor();
             systemExecutor.ShowProperty(fullPath);
         }

@@ -7,6 +7,7 @@ using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
 using Microsoft.Extensions.Logging;
@@ -25,12 +26,13 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Font
 
         #endregion
 
-        public FontElement(FontId fontId, IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, ILoggerFactory loggerFactory)
+        public FontElement(FontId fontId, IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
             : base(loggerFactory)
         {
             FontId = fontId;
             MainDatabaseBarrier = mainDatabaseBarrier;
             DatabaseStatementLoader = databaseStatementLoader;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
         }
 
         #region property
@@ -38,6 +40,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Font
         public FontId FontId { get; protected set; }
         protected IMainDatabaseBarrier MainDatabaseBarrier { get; }
         protected IDatabaseStatementLoader DatabaseStatementLoader { get; }
+        protected IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
 
         public virtual string FamilyName
         {
@@ -133,8 +136,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Font
 
     public class SavingFontElement: FontElement
     {
-        public SavingFontElement(DefaultFontKind defaultFontKind, FontId fontId, ParentUpdater parentUpdater, IMainDatabaseBarrier mainDatabaseBarrier, IMainDatabaseDelayWriter mainDatabaseDelayWriter, IDatabaseStatementLoader statementLoader, IIdFactory idFactory, ILoggerFactory loggerFactory)
-            : base(fontId, mainDatabaseBarrier, statementLoader, loggerFactory)
+        public SavingFontElement(DefaultFontKind defaultFontKind, FontId fontId, ParentUpdater parentUpdater, IMainDatabaseBarrier mainDatabaseBarrier, IMainDatabaseDelayWriter mainDatabaseDelayWriter, IDatabaseStatementLoader statementLoader, IIdFactory idFactory, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
+            : base(fontId, mainDatabaseBarrier, statementLoader, databaseCommonStatusFactory, loggerFactory)
         {
             DefaultFontKind = defaultFontKind;
             ParentUpdater = parentUpdater;
@@ -180,7 +183,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Font
 
             var daoFactory = new AppDaoFactory(context, DatabaseStatementLoader, LoggerFactory);
             var dao = daoFactory.Create<FontsEntityDao>();
-            dao.InsertFont(fontId, fontData, DatabaseCommonStatus.CreateCurrentAccount());
+            dao.InsertFont(fontId, fontData, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
             FontId = fontId;
             IsDefaultFont = false;
@@ -200,7 +203,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Font
 
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var dao = daoFactory.Create<FontsEntityDao>();
-                updater(dao, DatabaseCommonStatus.CreateCurrentAccount());
+                updater(dao, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, uniqueKey);
 
         }

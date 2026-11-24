@@ -10,17 +10,19 @@ using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
 using ContentTypeTextNet.Pe.Main.Models.Manager;
+using ContentTypeTextNet.Pe.Main.Models.Platform;
 using Microsoft.Extensions.Logging;
 
 namespace ContentTypeTextNet.Pe.Main.Models.Launcher
 {
     internal sealed class LauncherIconRefreshLoader: LauncherIconLoader
     {
-        public LauncherIconRefreshLoader(LauncherItemId launcherItemId, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, ILoggerFactory loggerFactory)
-            : base(launcherItemId, mainDatabaseBarrier, largeDatabaseBarrier, databaseStatementLoader, null, loggerFactory)
+        public LauncherIconRefreshLoader(LauncherItemId launcherItemId, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, EnvironmentPathExecuteFileCache environmentPathExecuteFileCache, IDatabaseCommonStatusFactory databaseCommonStatusFactory, TimeProvider timeProvider, ILoggerFactory loggerFactory)
+            : base(launcherItemId, mainDatabaseBarrier, largeDatabaseBarrier, databaseStatementLoader, null, environmentPathExecuteFileCache, databaseCommonStatusFactory, timeProvider, loggerFactory)
         { }
 
         #region property
@@ -67,7 +69,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
 
     public class LauncherIconRefresher: ICronExecutor
     {
-        public LauncherIconRefresher(TimeSpan refreshTime, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IOrderManager orderManager, INotifyManager notifyManager, ILoggerFactory loggerFactory)
+        public LauncherIconRefresher(TimeSpan refreshTime, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IOrderManager orderManager, INotifyManager notifyManager, EnvironmentPathExecuteFileCache environmentPathExecuteFileCache, IDatabaseCommonStatusFactory databaseCommonStatusFactory, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             LoggerFactory = loggerFactory;
             Logger = LoggerFactory.CreateLogger(GetType());
@@ -77,6 +79,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
             DatabaseStatementLoader = databaseStatementLoader;
             OrderManager = orderManager;
             NotifyManager = notifyManager;
+            EnvironmentPathExecuteFileCache = environmentPathExecuteFileCache;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
+            TimeProvider = timeProvider;
         }
 
         #region property
@@ -87,6 +92,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
         private ILogger Logger { get; }
 
         private TimeSpan RefreshTime { get; }
+        private EnvironmentPathExecuteFileCache EnvironmentPathExecuteFileCache { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
+        private TimeProvider TimeProvider { get; }
 
         private IMainDatabaseBarrier MainDatabaseBarrier { get; }
         private ILargeDatabaseBarrier LargeDatabaseBarrier { get; }
@@ -110,7 +118,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
             var daoFactory = new AppDaoFactory(context, DatabaseStatementLoader, LoggerFactory);
             var launcherItemIconsEntityDao = daoFactory.Create<LauncherItemIconsEntityDao>();
             var status = launcherItemIconsEntityDao.SelectLauncherItemIconAllStatus(launcherItemIs)
-                .Where(i => IsNeedUpdate(i, DateTime.UtcNow))
+                .Where(i => IsNeedUpdate(i, TimeProvider.GetUtcNow().UtcDateTime))
                 .ToArray()
             ;
             return status;
@@ -126,13 +134,13 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
                     // 対象アイテムは破棄された
                     return Task.CompletedTask;
                 }
-                if(!IsNeedUpdate(nowStatus, DateTime.UtcNow)) {
+                if(!IsNeedUpdate(nowStatus, TimeProvider.GetUtcNow().UtcDateTime)) {
                     // 対象アイテムはすでに更新された(待っている間にユーザー操作で変更された)
                     return Task.CompletedTask;
                 }
             }
 
-            var loader = new LauncherIconRefreshLoader(launcherItemId, MainDatabaseBarrier, LargeDatabaseBarrier, DatabaseStatementLoader, LoggerFactory);
+            var loader = new LauncherIconRefreshLoader(launcherItemId, MainDatabaseBarrier, LargeDatabaseBarrier, DatabaseStatementLoader, EnvironmentPathExecuteFileCache, DatabaseCommonStatusFactory, TimeProvider, LoggerFactory);
             return loader.LoadAndSaveAsync(target.IconScale, cancellationToken);
         }
 

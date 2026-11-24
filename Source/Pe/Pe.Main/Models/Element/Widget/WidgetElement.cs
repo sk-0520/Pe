@@ -12,6 +12,7 @@ using ContentTypeTextNet.Pe.Core.Models;
 using ContentTypeTextNet.Pe.Core.ViewModels;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Manager;
 using ContentTypeTextNet.Pe.Main.Models.Plugin.Addon;
@@ -27,7 +28,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Widget
 {
     public class WidgetElement: ElementBase, IViewCloseReceiver, IPluginId
     {
-        internal WidgetElement(IWidget widget, IPlugin plugin, WidgetAddonContextFactory widgetAddonContextFactory, IMainDatabaseBarrier mainDatabaseBarrier, IMainDatabaseDelayWriter mainDatabaseDelayWriter, IDatabaseStatementLoader databaseStatementLoader, ICultureService cultureService, IWindowManager windowManager, INotifyManager notifyManager, EnvironmentParameters environmentParameters, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        internal WidgetElement(IWidget widget, IPlugin plugin, WidgetAddonContextFactory widgetAddonContextFactory, IMainDatabaseBarrier mainDatabaseBarrier, IMainDatabaseDelayWriter mainDatabaseDelayWriter, IDatabaseStatementLoader databaseStatementLoader, ICultureService cultureService, IWindowManager windowManager, INotifyManager notifyManager, EnvironmentParameters environmentParameters, IContextDispatcher contextDispatcher, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
             : base(loggerFactory)
         {
             Widget = widget;
@@ -41,11 +42,13 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Widget
             NotifyManager = notifyManager;
             EnvironmentParameters = environmentParameters;
             ContextDispatcher = contextDispatcher;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
         }
 
         #region property
 
         private IContextDispatcher ContextDispatcher { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
         private IWidget Widget { get; }
         private IPlugin Plugin { get; }
         private IPluginInformation PluginInformation => Plugin.PluginInformation;
@@ -194,9 +197,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Widget
                 var daoFactory = new AppDaoFactory(context, DatabaseStatementLoader, LoggerFactory);
                 var pluginWidgetSettingsEntityDao = daoFactory.Create<PluginWidgetSettingsEntityDao>();
                 if(pluginWidgetSettingsEntityDao.SelectExistsPluginWidgetSetting(PluginId)) {
-                    pluginWidgetSettingsEntityDao.UpdatePluginWidgetTopmost(PluginId, newIsTopmost, DatabaseCommonStatus.CreatePluginAccount(PluginInformation.PluginIdentifiers, PluginInformation.PluginVersions));
+                    pluginWidgetSettingsEntityDao.UpdatePluginWidgetTopmost(PluginId, newIsTopmost, DatabaseCommonStatusFactory.CreatePluginAccount(PluginInformation.PluginIdentifiers, PluginInformation.PluginVersions));
                 } else {
-                    pluginWidgetSettingsEntityDao.InsertPluginWidgetTopmost(PluginId, newIsTopmost, DatabaseCommonStatus.CreatePluginAccount(PluginInformation.PluginIdentifiers, PluginInformation.PluginVersions));
+                    pluginWidgetSettingsEntityDao.InsertPluginWidgetTopmost(PluginId, newIsTopmost, DatabaseCommonStatusFactory.CreatePluginAccount(PluginInformation.PluginIdentifiers, PluginInformation.PluginVersions));
                 }
                 context.Commit();
             }
@@ -234,9 +237,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Widget
                 var daoFactory = new AppDaoFactory(context, DatabaseStatementLoader, LoggerFactory);
                 var pluginWidgetSettingsEntityDao = daoFactory.Create<PluginWidgetSettingsEntityDao>();
                 if(pluginWidgetSettingsEntityDao.SelectExistsPluginWidgetSetting(PluginId)) {
-                    pluginWidgetSettingsEntityDao.UpdatePluginWidgetSetting(PluginId, data, DatabaseCommonStatus.CreatePluginAccount(PluginInformation.PluginIdentifiers, PluginInformation.PluginVersions));
+                    pluginWidgetSettingsEntityDao.UpdatePluginWidgetSetting(PluginId, data, DatabaseCommonStatusFactory.CreatePluginAccount(PluginInformation.PluginIdentifiers, PluginInformation.PluginVersions));
                 } else {
-                    pluginWidgetSettingsEntityDao.InsertPluginWidgetSetting(PluginId, data, DatabaseCommonStatus.CreatePluginAccount(PluginInformation.PluginIdentifiers, PluginInformation.PluginVersions));
+                    pluginWidgetSettingsEntityDao.InsertPluginWidgetSetting(PluginId, data, DatabaseCommonStatusFactory.CreatePluginAccount(PluginInformation.PluginIdentifiers, PluginInformation.PluginVersions));
                 }
                 context.Commit();
             }

@@ -355,12 +355,13 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
     /// </summary>
     internal class CronJob: DisposerBase
     {
-        public CronJob(ScheduleJobId scheduleJobId, IReadOnlyCronItemSetting setting, ICronExecutor executor, ILoggerFactory loggerFactory)
+        public CronJob(ScheduleJobId scheduleJobId, IReadOnlyCronItemSetting setting, ICronExecutor executor, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             Logger = loggerFactory.CreateLogger(GetType());
             ScheduleJobId = scheduleJobId;
             Setting = setting;
             Executor = executor;
+            TimeProvider = timeProvider;
         }
 
         #region property
@@ -371,6 +372,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
         /// ジョブ自身のID。
         /// </summary>
         public ScheduleJobId ScheduleJobId { get; }
+
+        private TimeProvider TimeProvider { get; }
 
         /// <summary>
         /// 設定。
@@ -526,9 +529,10 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
         /// <summary>
         ///
         /// </summary>
-        public CronScheduler(IIdFactory idFactory, ILoggerFactory loggerFactory)
+        public CronScheduler(IIdFactory idFactory, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             IdFactory = idFactory;
+            TimeProvider = timeProvider;
             LoggerFactory = loggerFactory;
             Logger = LoggerFactory.CreateLogger(GetType());
         }
@@ -539,6 +543,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
         private IIdFactory IdFactory { get; }
         /// <inheritdoc cref="ILoggerFactory"/>
         private ILoggerFactory LoggerFactory { get; }
+        private TimeProvider TimeProvider { get; }
         /// <inheritdoc cref="ILogger"/>
         private ILogger Logger { get; }
 
@@ -593,7 +598,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
         private CronJob AddScheduleCore(IReadOnlyCronItemSetting setting, ICronExecutor executor)
         {
             var scheduleJobId = IdFactory.CreateScheduleJobId();
-            var item = new CronJob(scheduleJobId, setting, executor, LoggerFactory);
+            var item = new CronJob(scheduleJobId, setting, executor, TimeProvider, LoggerFactory);
             Jobs.Add(item);
             return item;
         }

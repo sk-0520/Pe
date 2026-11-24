@@ -6,6 +6,7 @@ using ContentTypeTextNet.Pe.Main.Models.Data;
 using ContentTypeTextNet.Pe.Main.Models.KeyAction;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
 using ContentTypeTextNet.Pe.PInvoke.Windows;
+using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
 namespace ContentTypeTextNet.Pe.Main.Test.Models.KeyAction
@@ -23,14 +24,16 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.KeyAction
         [Fact]
         public void FindTest_Simple()
         {
-            var keyActionChecker = new KeyActionChecker(Test.LoggerFactory) {
+            var timeProvider = new FakeTimeProvider();
+            var keyActionChecker = new KeyActionChecker(timeProvider, Test.LoggerFactory) {
                 KeyDisableToEnableTime = TimeSpan.Zero,
             };
             keyActionChecker.DisableJobs.Add(new KeyActionDisableJob(
                 new KeyActionDisableData(KeyActionId.NewId(), false),
                 new KeyMappingData() {
                     Key = Key.B
-                }
+                },
+                timeProvider
             ));
 
             var modifierKeyStatus = new ModifierKeyStatus();
@@ -54,12 +57,14 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.KeyAction
         [Fact]
         public void FindTest_DisableToEnable()
         {
-            var keyActionChecker = new KeyActionChecker(Test.LoggerFactory);
+            var timeProvider = new FakeTimeProvider();
+            var keyActionChecker = new KeyActionChecker(timeProvider, Test.LoggerFactory);
             keyActionChecker.DisableJobs.Add(new KeyActionDisableJob(
                 new KeyActionDisableData(KeyActionId.NewId(), false),
                 new KeyMappingData() {
                     Key = Key.A
-                }
+                },
+                timeProvider
             ));
 
             var modifierKeyStatus = new ModifierKeyStatus();
@@ -68,6 +73,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.KeyAction
             keyActionChecker.KeyDisableToEnableTime = TimeSpan.MaxValue;
             var expected2 = keyActionChecker.Find(true, Key.A, modifierKeyStatus, new KBDLLHOOKSTRUCT());
             keyActionChecker.KeyDisableToEnableTime = TimeSpan.Zero;
+            timeProvider.Advance(TimeSpan.FromTicks(1));
             var expected3 = keyActionChecker.Find(true, Key.A, modifierKeyStatus, new KBDLLHOOKSTRUCT());
             Assert.NotEmpty(expected1);
             Assert.Empty(expected2);
@@ -75,14 +81,39 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.KeyAction
         }
 
         [Fact]
+        public void Find_無効化の時刻と境界は注入時計に従う_Test()
+        {
+            var initial = new DateTimeOffset(2024, 5, 6, 7, 8, 9, TimeSpan.Zero);
+            var timeProvider = new FakeTimeProvider(initial);
+            var checker = new KeyActionChecker(timeProvider, Test.LoggerFactory) {
+                KeyDisableToEnableTime = TimeSpan.FromSeconds(1),
+            };
+            var job = new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Key = Key.A }, timeProvider);
+            checker.DisableJobs.Add(job);
+            var modifiers = new ModifierKeyStatus();
+            var hook = new KBDLLHOOKSTRUCT();
+
+            Assert.Same(job, Assert.Single(checker.Find(true, Key.A, modifiers, hook)));
+            Assert.Equal(initial.UtcDateTime, job.LastCheckTimestamp);
+            Assert.Equal(DateTimeKind.Utc, job.LastCheckTimestamp.Kind);
+            timeProvider.Advance(TimeSpan.FromSeconds(1));
+            Assert.Empty(checker.Find(true, Key.A, modifiers, hook));
+            timeProvider.Advance(TimeSpan.FromTicks(1));
+            Assert.Same(job, Assert.Single(checker.Find(true, Key.A, modifiers, hook)));
+            Assert.Equal(initial.AddSeconds(1).AddTicks(1).UtcDateTime, job.LastCheckTimestamp);
+        }
+
+        [Fact]
         public void FindTest_DisableStopEnable()
         {
-            var keyActionChecker = new KeyActionChecker(Test.LoggerFactory);
+            var timeProvider = new FakeTimeProvider();
+            var keyActionChecker = new KeyActionChecker(timeProvider, Test.LoggerFactory);
             keyActionChecker.DisableJobs.Add(new KeyActionDisableJob(
                 new KeyActionDisableData(KeyActionId.NewId(), true),
                 new KeyMappingData() {
                     Key = Key.A
-                }
+                },
+                timeProvider
             ));
 
             var modifierKeyStatus = new ModifierKeyStatus();
@@ -101,7 +132,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.KeyAction
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Assertions", "xUnit2013:Do not use equality check to check for collection size.", Justification = "<保留中>")]
         public void FindTest_Replace()
         {
-            var keyActionChecker = new KeyActionChecker(Test.LoggerFactory);
+            var timeProvider = new FakeTimeProvider();
+            var keyActionChecker = new KeyActionChecker(timeProvider, Test.LoggerFactory);
             keyActionChecker.ReplaceJobs.Add(new KeyActionReplaceJob(
                 new KeyActionReplaceData(KeyActionId.NewId(), Key.B),
                 new KeyMappingData() {
@@ -112,13 +144,15 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.KeyAction
                 new KeyActionDisableData(KeyActionId.NewId(), false),
                 new KeyMappingData() {
                     Key = Key.C
-                }
+                },
+                timeProvider
             ));
             keyActionChecker.DisableJobs.Add(new KeyActionDisableJob(
                 new KeyActionDisableData(KeyActionId.NewId(), false),
                 new KeyMappingData() {
                     Key = Key.C
-                }
+                },
+                timeProvider
             ));
 
             var modifierKeyStatus = new ModifierKeyStatus();
@@ -133,7 +167,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.KeyAction
                 new KeyActionDisableData(KeyActionId.NewId(), false),
                 new KeyMappingData() {
                     Key = Key.A
-                }
+                },
+                timeProvider
             ));
             var expected3 = keyActionChecker.Find(true, Key.A, modifierKeyStatus, new KBDLLHOOKSTRUCT());
             Assert.Equal(1, expected3.Count);

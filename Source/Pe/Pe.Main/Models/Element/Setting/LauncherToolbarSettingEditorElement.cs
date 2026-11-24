@@ -9,6 +9,7 @@ using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Domain;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Element.Font;
@@ -19,7 +20,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
 {
     public class LauncherToolbarSettingEditorElement: ElementBase, ILauncherToolbarId
     {
-        public LauncherToolbarSettingEditorElement(LauncherToolbarId launcherToolbarId, ObservableCollection<LauncherGroupSettingEditorElement> allLauncherGroups, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, ILoggerFactory loggerFactory) : base(loggerFactory)
+        public LauncherToolbarSettingEditorElement(LauncherToolbarId launcherToolbarId, ObservableCollection<LauncherGroupSettingEditorElement> allLauncherGroups, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory) : base(loggerFactory)
         {
             LauncherToolbarId = launcherToolbarId;
             AllLauncherGroups = allLauncherGroups;
@@ -27,6 +28,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
             MainDatabaseBarrier = mainDatabaseBarrier;
             LargeDatabaseBarrier = largeDatabaseBarrier;
             DatabaseStatementLoader = databaseStatementLoader;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
         }
 
         #region property
@@ -34,6 +36,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
         private IMainDatabaseBarrier MainDatabaseBarrier { get; }
         private ILargeDatabaseBarrier LargeDatabaseBarrier { get; }
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
 
         public FontElement? Font { get; private set; }
         public LauncherGroupId LauncherGroupId { get; set; }
@@ -110,7 +113,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
 
             ScreenName = screenToolbar.ScreenName;
 
-            Font = new FontElement(data.FontId, MainDatabaseBarrier, DatabaseStatementLoader, LoggerFactory);
+            Font = new FontElement(data.FontId, MainDatabaseBarrier, DatabaseStatementLoader, DatabaseCommonStatusFactory, LoggerFactory);
             await Font.InitializeAsync(cancellationToken);
 
             LauncherGroupId = data.LauncherGroupId;

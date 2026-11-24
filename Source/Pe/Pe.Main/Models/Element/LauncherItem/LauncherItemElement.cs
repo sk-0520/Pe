@@ -32,7 +32,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherItem
 
         #endregion
 
-        public LauncherItemElement(LauncherItemId launcherItemId, LauncherItemAddonContextFactory launcherItemAddonContextFactory, ILauncherItemAddonFinder launcherItemAddonFinder, LauncherItemAddonViewSupporterCollection launcherItemAddonViewSupporterCollection, IWindowManager windowManager, IOrderManager orderManager, IClipboardManager clipboardManager, INotifyManager notifyManager, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, ITemporaryDatabaseBarrier temporaryDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public LauncherItemElement(LauncherItemId launcherItemId, LauncherItemAddonContextFactory launcherItemAddonContextFactory, ILauncherItemAddonFinder launcherItemAddonFinder, LauncherItemAddonViewSupporterCollection launcherItemAddonViewSupporterCollection, IWindowManager windowManager, IOrderManager orderManager, IClipboardManager clipboardManager, INotifyManager notifyManager, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, ITemporaryDatabaseBarrier temporaryDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IContextDispatcher contextDispatcher, EnvironmentPathExecuteFileCache environmentPathExecuteFileCache, IDatabaseCommonStatusFactory databaseCommonStatusFactory, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(loggerFactory)
         {
             LauncherItemId = launcherItemId;
@@ -50,6 +50,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherItem
             TemporaryDatabaseBarrier = temporaryDatabaseBarrier;
             DatabaseStatementLoader = databaseStatementLoader;
             ContextDispatcher = contextDispatcher;
+            EnvironmentPathExecuteFileCache = environmentPathExecuteFileCache;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
+            TimeProvider = timeProvider;
         }
 
         #region property
@@ -66,7 +69,10 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherItem
         private ITemporaryDatabaseBarrier TemporaryDatabaseBarrier { get; }
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
         private IContextDispatcher ContextDispatcher { get; }
-        private EnvironmentPathExecuteFileCache EnvironmentPathExecuteFileCache { get; } = EnvironmentPathExecuteFileCache.Instance;
+        private EnvironmentPathExecuteFileCache EnvironmentPathExecuteFileCache { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
+        private TimeProvider TimeProvider { get; }
+
         public string Name { get; private set; } = string.Empty;
         public LauncherItemKind Kind { get; private set; }
         public bool IsEnabledCommandLauncher { get; private set; }
@@ -111,7 +117,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherItem
             }
 
             var expandedPath = Environment.ExpandEnvironmentVariables(pathData.Path ?? string.Empty);
-            var fullPath = EnvironmentPathExecuteFileCache.ToFullPathIfExistsCommand(expandedPath, LoggerFactory);
+            var fullPath = EnvironmentPathExecuteFileCache.ToFullPathIfExistsCommand(expandedPath, TimeProvider, LoggerFactory);
             var result = new LauncherFileDetailData() {
                 PathData = pathData,
                 FullPath = fullPath,
@@ -200,7 +206,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherItem
             }
             fileData.Caption = Name;
 
-            var launcherExecutor = new LauncherExecutor(EnvironmentPathExecuteFileCache, OrderManager, NotifyManager, ContextDispatcher, LoggerFactory);
+            var launcherExecutor = new LauncherExecutor(EnvironmentPathExecuteFileCache, OrderManager, NotifyManager, ContextDispatcher, TimeProvider, LoggerFactory);
             var result = await launcherExecutor.ExecuteAsync(Kind, fileData, fileData, envItems, redoData, screen, cancellationToken);
 
             return result;
@@ -231,7 +237,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherItem
             var launcherItemAddonViewSupporter = LauncherItemAddonViewSupporterCollection.Create(plugin.PluginInformation, LauncherItemId);
             var launcherItemExtensionExecuteParameter = LauncherItemAddonContextFactory.CreateExtensionExecuteParameter(plugin.PluginInformation, LauncherItemId, launcherItemAddonViewSupporter);
             ContextDispatcher.BeginAsync(() => {
-                using var databaseContextPack = PersistenceHelper.WaitWritePack(MainDatabaseBarrier, LargeDatabaseBarrier, TemporaryDatabaseBarrier, DatabaseCommonStatus.CreatePluginAccount(plugin.PluginInformation));
+                using var databaseContextPack = PersistenceHelper.WaitWritePack(MainDatabaseBarrier, LargeDatabaseBarrier, TemporaryDatabaseBarrier, DatabaseCommonStatusFactory.CreatePluginAccount(plugin.PluginInformation));
                 using(var context = LauncherItemAddonContextFactory.CreateContext(plugin.PluginInformation, LauncherItemId, databaseContextPack, false)) {
                     addon.Execute(customArgument, commandExecuteParameter, launcherItemExtensionExecuteParameter, context);
                 }
@@ -298,7 +304,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherItem
             using(var context = MainDatabaseBarrier.WaitWrite()) {
                 var daoFactory = new AppDaoFactory(context, DatabaseStatementLoader, LoggerFactory);
                 var dao = daoFactory.Create<LauncherItemsEntityDao>();
-                dao.UpdateExecuteCountIncrement(LauncherItemId, DatabaseCommonStatus.CreateCurrentAccount());
+                dao.UpdateExecuteCountIncrement(LauncherItemId, DatabaseCommonStatusFactory.CreateCurrentAccount());
                 context.Commit();
             }
         }
@@ -345,7 +351,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherItem
 
             var pathData = GetExecutePath();
 
-            var launcherExecutor = new LauncherExecutor(EnvironmentPathExecuteFileCache, OrderManager, NotifyManager, ContextDispatcher, LoggerFactory);
+            var launcherExecutor = new LauncherExecutor(EnvironmentPathExecuteFileCache, OrderManager, NotifyManager, ContextDispatcher, TimeProvider, LoggerFactory);
             var result = launcherExecutor.OpenParentDirectory(Kind, pathData);
 
             return result;
@@ -363,7 +369,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherItem
 
             var pathData = GetExecutePath();
 
-            var launcherExecutor = new LauncherExecutor(EnvironmentPathExecuteFileCache, OrderManager, NotifyManager, ContextDispatcher, LoggerFactory);
+            var launcherExecutor = new LauncherExecutor(EnvironmentPathExecuteFileCache, OrderManager, NotifyManager, ContextDispatcher, TimeProvider, LoggerFactory);
             var result = launcherExecutor.OpenWorkingDirectory(Kind, pathData);
 
             return result;
@@ -388,7 +394,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherItem
             var value = Path.GetDirectoryName(path);
             if(string.IsNullOrEmpty(value)) {
                 if(!PathUtility.IsNetworkDirectoryPath(path)) {
-                    var fullPath = EnvironmentPathExecuteFileCache.ToFullPathIfExistsCommand(path, LoggerFactory);
+                    var fullPath = EnvironmentPathExecuteFileCache.ToFullPathIfExistsCommand(path, TimeProvider, LoggerFactory);
                     if(ReferenceEquals(fullPath, path) || fullPath == null) {
                         Logger.LogWarning("親ディレクトリ不明: {Path}, {LauncherItemId}", path, LauncherItemId);
                         return;
@@ -460,7 +466,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherItem
 
             var pathData = GetExecutePath();
 
-            var launcherExecutor = new LauncherExecutor(EnvironmentPathExecuteFileCache, OrderManager, NotifyManager, ContextDispatcher, LoggerFactory);
+            var launcherExecutor = new LauncherExecutor(EnvironmentPathExecuteFileCache, OrderManager, NotifyManager, ContextDispatcher, TimeProvider, LoggerFactory);
             launcherExecutor.ShowProperty(pathData);
         }
 
@@ -472,7 +478,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.LauncherItem
 
         public LauncherIconFactory CreateLauncherIconFactory()
         {
-            return new LauncherIconFactory(LauncherItemId, Kind, LauncherItemAddonFinder, MainDatabaseBarrier, LargeDatabaseBarrier, DatabaseStatementLoader, LoggerFactory);
+            return new LauncherIconFactory(LauncherItemId, Kind, LauncherItemAddonFinder, MainDatabaseBarrier, LargeDatabaseBarrier, DatabaseStatementLoader, EnvironmentPathExecuteFileCache, DatabaseCommonStatusFactory, TimeProvider, LoggerFactory);
         }
 
         #endregion

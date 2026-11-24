@@ -34,7 +34,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.LauncherItemCustomize
 
         #endregion
 
-        public LauncherItemCustomizeFileViewModel(LauncherItemCustomizeEditorElement model, IRequestSender fileSelectRequest, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public LauncherItemCustomizeFileViewModel(LauncherItemCustomizeEditorElement model, IRequestSender fileSelectRequest, IContextDispatcher contextDispatcher, EnvironmentPathExecuteFileCache environmentPathExecuteFileCache, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(model, contextDispatcher, loggerFactory)
         {
             if(Model.Kind != Models.Data.LauncherItemKind.File) {
@@ -46,10 +46,14 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.LauncherItemCustomize
                 }
             }
 
+            EnvironmentPathExecuteFileCache = environmentPathExecuteFileCache;
+            TimeProvider = timeProvider;
             FileSelectRequest = fileSelectRequest;
         }
 
         #region property
+
+        private TimeProvider TimeProvider { get; }
 
         private LauncherFileData File => Model.File!;
 
@@ -59,7 +63,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.LauncherItemCustomize
             set => SetProperty(ref this._isDropDownPathItems, value);
         }
 
-        private static EnvironmentPathExecuteFileCache EnvironmentPathExecuteFileCache { get; } = EnvironmentPathExecuteFileCache.Instance;
+        private EnvironmentPathExecuteFileCache EnvironmentPathExecuteFileCache { get; }
 
         public IRequestSender FileSelectRequest { get; }
 
@@ -132,7 +136,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.LauncherItemCustomize
         private ICommand? _LauncherFileSelectCommand;
         public ICommand LauncherFileSelectCommand => this._LauncherFileSelectCommand ??= new DelegateCommand(
             () => {
-                var environmentExecuteFile = new EnvironmentExecuteFile(LoggerFactory);
+                var environmentExecuteFile = new EnvironmentExecuteFile(TimeProvider, LoggerFactory);
                 var exeExtensions = environmentExecuteFile.GetSystemExecuteExtensions(true);
 
                 var dialogRequester = new DialogRequester(LoggerFactory);

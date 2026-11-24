@@ -1,9 +1,8 @@
 using System;
 using System.Timers;
 using ContentTypeTextNet.Pe.Bridge.Models;
-using ContentTypeTextNet.Pe.Core.Models;
-using ContentTypeTextNet.Pe.PInvoke.Windows;
 using ContentTypeTextNet.Pe.Library.Common;
+using ContentTypeTextNet.Pe.PInvoke.Windows;
 using Microsoft.Extensions.Logging;
 
 namespace ContentTypeTextNet.Pe.Main.Models.Platform
@@ -16,10 +15,10 @@ namespace ContentTypeTextNet.Pe.Main.Models.Platform
     /// </remarks>
     public class HeartBeatSender: DisposerBase
     {
-        public HeartBeatSender(TimeSpan sendSpan, TimeSpan checkSpan, ILoggerFactory loggerFactory)
+        public HeartBeatSender(TimeSpan sendSpan, TimeSpan checkSpan, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             Logger = loggerFactory.CreateLogger(GetType());
-
+            TimeProvider = timeProvider;
             SendSpan = sendSpan;
 
             Timer = new Timer() {
@@ -30,6 +29,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Platform
 
         #region property
 
+        private TimeProvider TimeProvider { get; }
         private ILogger Logger { get; }
 
         private Timer Timer { get; }
@@ -39,7 +39,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Platform
 
         public TimeSpan SendSpan { get; }
 
-        bool CanSend => SendSpan < DateTime.UtcNow - LastSendTime;
+        bool CanSend => SendSpan < TimeProvider.GetUtcNow().UtcDateTime - LastSendTime;
 
         #endregion
 
@@ -75,7 +75,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Platform
                 NativeMethods.SetThreadExecutionState(toutastu_shinai);
             }
 
-            LastSendTime = DateTime.UtcNow;
+            LastSendTime = TimeProvider.GetUtcNow().UtcDateTime;
         }
 
         #endregion

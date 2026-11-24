@@ -181,8 +181,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
 
         #endregion
 
-        public KeyboardHookEventArgs(bool isDown, IntPtr lParam, ModifierKeyStatus modifierKeyStatus)
+        public KeyboardHookEventArgs([DateTimeKind(DateTimeKind.Utc)] DateTime timestamp, bool isDown, IntPtr lParam, ModifierKeyStatus modifierKeyStatus)
         {
+            Timestamp = timestamp;
             IsDown = isDown;
             this.kbdll = (KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT))!;
             Key = KeyInterop.KeyFromVirtualKey((int)this.kbdll.vkCode);
@@ -203,7 +204,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
         /// 生成時間。
         /// </summary>
         [DateTimeKind(DateTimeKind.Utc)]
-        public DateTime Timestamp { get; } = DateTime.UtcNow;
+        public DateTime Timestamp { get; }
 
         #endregion
     }
@@ -217,11 +218,16 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
 
         #endregion
 
-        public KeyboardHook(ILoggerFactory loggerFactory)
+        public KeyboardHook(TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(loggerFactory)
-        { }
+        {
+            TimeProvider = timeProvider;
+        }
 
         #region property
+
+        private TimeProvider TimeProvider { get; }
+
         #endregion
 
         #region function
@@ -253,7 +259,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
                         try {
 
                             var modifierKeyStatus = ModifierKeyStatus.Create();
-                            var e = new KeyboardHookEventArgs(isDown, lParam, modifierKeyStatus);
+                            var e = new KeyboardHookEventArgs(TimeProvider.GetUtcNow().UtcDateTime, isDown, lParam, modifierKeyStatus);
                             keyEvent.Invoke(this, e);
                             if(e.Handled) {
                                 Logger.LogInformation("キーボード入力制御: {KeyState}, {Key}, {ModifierKeyStatus}", isUp ? nameof(KeyDown) : nameof(KeyUp), e.Key, e.modifierKeyStatus);
@@ -286,8 +292,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
 
         #endregion
 
-        public MouseHookEventArgs(IntPtr lParam)
+        public MouseHookEventArgs([DateTimeKind(DateTimeKind.Utc)] DateTime timestamp, IntPtr lParam)
         {
+            Timestamp = timestamp;
             this.msll = (MSLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(MSLLHOOKSTRUCT))!;
 
             DeviceLocation = PodStructUtility.Convert(this.msll.pt);
@@ -295,8 +302,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
             IsButtonEvent = false;
         }
 
-        public MouseHookEventArgs(MouseButton mouseButton, MouseButtonState mouseButtonState, IntPtr lParam)
-            : this(lParam)
+        public MouseHookEventArgs([DateTimeKind(DateTimeKind.Utc)] DateTime timestamp, MouseButton mouseButton, MouseButtonState mouseButtonState, IntPtr lParam)
+            : this(timestamp, lParam)
         {
             Button = mouseButton;
             ButtonState = mouseButtonState;
@@ -304,12 +311,13 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
             IsButtonEvent = true;
         }
 
-        public MouseHookEventArgs(int buttonX, MouseButtonState mouseButtonState, in MSLLHOOKSTRUCT msll)
+        public MouseHookEventArgs([DateTimeKind(DateTimeKind.Utc)] DateTime timestamp, int buttonX, MouseButtonState mouseButtonState, in MSLLHOOKSTRUCT msll)
         {
             if(buttonX == 0) {
                 throw new ArgumentException(null, nameof(buttonX));
             }
 
+            Timestamp = timestamp;
             this.msll = msll;
 
             Button = buttonX switch {
@@ -347,7 +355,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
         /// 生成時間。
         /// </summary>
         [DateTimeKind(DateTimeKind.Utc)]
-        public DateTime Timestamp { get; } = DateTime.UtcNow;
+        public DateTime Timestamp { get; }
 
         #endregion
     }
@@ -362,9 +370,17 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
 
         #endregion
 
-        public MouseHook(ILoggerFactory loggerFactory)
+        public MouseHook(TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(loggerFactory)
-        { }
+        {
+            TimeProvider = timeProvider;
+        }
+
+        #region property
+
+        private TimeProvider TimeProvider { get; }
+
+        #endregion
 
         #region function
 

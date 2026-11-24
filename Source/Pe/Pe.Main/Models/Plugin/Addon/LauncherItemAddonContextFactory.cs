@@ -6,6 +6,7 @@ using ContentTypeTextNet.Pe.Bridge.Plugin.Addon;
 using ContentTypeTextNet.Pe.Main.Models.Manager;
 using ContentTypeTextNet.Pe.Main.Models.Plugin.Preferences;
 using ContentTypeTextNet.Pe.Library.Database;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using Microsoft.Extensions.Logging;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 
@@ -13,8 +14,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin.Addon
 {
     public class LauncherItemAddonContextFactory: PluginContextFactoryBase
     {
-        public LauncherItemAddonContextFactory(IDatabaseBarrierPack databaseBarrierPack, IDatabaseDelayWriterPack databaseDelayWriterPack, IDatabaseStatementLoader databaseStatementLoader, EnvironmentParameters environmentParameters, IUserAgentManager userAgentManager, IViewManager viewManager, IHashAlgorithmFactory hashAlgorithmGenerator, IPlatformTheme platformTheme, IImageLoader imageLoader, IMediaConverter mediaConverter, IPolicy policy, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
-            : base(databaseBarrierPack, databaseDelayWriterPack, databaseStatementLoader, environmentParameters, userAgentManager, loggerFactory)
+        public LauncherItemAddonContextFactory(IDatabaseBarrierPack databaseBarrierPack, IDatabaseDelayWriterPack databaseDelayWriterPack, IDatabaseStatementLoader databaseStatementLoader, EnvironmentParameters environmentParameters, IUserAgentManager userAgentManager, IViewManager viewManager, IHashAlgorithmFactory hashAlgorithmGenerator, IPlatformTheme platformTheme, IImageLoader imageLoader, IMediaConverter mediaConverter, IPolicy policy, IContextDispatcher contextDispatcher, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
+            : base(databaseBarrierPack, databaseDelayWriterPack, databaseStatementLoader, environmentParameters, userAgentManager, databaseCommonStatusFactory, loggerFactory)
         {
             ViewManager = viewManager;
             HashAlgorithmGenerator = hashAlgorithmGenerator;
@@ -60,9 +61,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin.Addon
         private LauncherItemAddonPersistence CreateLauncherItemAddonPersistenceContext(IPluginInformation pluginInformation, IDatabaseContextPack databaseContextPack, bool isReadOnly)
         {
             var pluginPersistence = new LauncherItemAddonPersistence(
-                new LauncherItemAddonPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseContextPack.Main, DatabaseStatementLoader, isReadOnly, LoggerFactory),
-                new LauncherItemAddonPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseContextPack.Large, DatabaseStatementLoader, isReadOnly, LoggerFactory),
-                new LauncherItemAddonPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseContextPack.Temporary, DatabaseStatementLoader, isReadOnly, LoggerFactory)
+                new LauncherItemAddonPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseContextPack.Main, DatabaseStatementLoader, isReadOnly, DatabaseCommonStatusFactory, LoggerFactory),
+                new LauncherItemAddonPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseContextPack.Large, DatabaseStatementLoader, isReadOnly, DatabaseCommonStatusFactory, LoggerFactory),
+                new LauncherItemAddonPersistenceStorage(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions, databaseContextPack.Temporary, DatabaseStatementLoader, isReadOnly, DatabaseCommonStatusFactory, LoggerFactory)
             );
 
             return pluginPersistence;

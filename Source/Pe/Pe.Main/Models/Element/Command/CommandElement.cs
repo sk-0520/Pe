@@ -17,6 +17,7 @@ using ContentTypeTextNet.Pe.Main.Models.Applications.Configuration;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Command;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Element.Font;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
@@ -30,12 +31,14 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Command
 {
     public class CommandElement: ElementBase, IViewShowStarter, IViewCloseReceiver, IFlushable
     {
-        public CommandElement(IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IMainDatabaseDelayWriter mainDatabaseDelayWriter, ApplicationConfiguration applicationConfiguration, IOrderManager orderManager, IWindowManager windowManager, INotifyManager notifyManager, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public CommandElement(IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, IMainDatabaseDelayWriter mainDatabaseDelayWriter, ApplicationConfiguration applicationConfiguration, IOrderManager orderManager, IWindowManager windowManager, INotifyManager notifyManager, IContextDispatcher contextDispatcher, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(loggerFactory)
         {
             MainDatabaseBarrier = mainDatabaseBarrier;
             LargeDatabaseBarrier = largeDatabaseBarrier;
             DatabaseStatementLoader = databaseStatementLoader;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
+            TimeProvider = timeProvider;
             MainDatabaseDelayWriter = mainDatabaseDelayWriter;
             OrderManager = orderManager;
             WindowManager = windowManager;
@@ -58,11 +61,13 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Command
         private IMainDatabaseBarrier MainDatabaseBarrier { get; }
         private ILargeDatabaseBarrier LargeDatabaseBarrier { get; }
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
         private IMainDatabaseDelayWriter MainDatabaseDelayWriter { get; }
         private IOrderManager OrderManager { get; }
         private IWindowManager WindowManager { get; }
         private INotifyManager NotifyManager { get; }
         private IContextDispatcher ContextDispatcher { get; }
+        private TimeProvider TimeProvider { get; }
         public bool ViewCreated { get; private set; }
         private UniqueKeyPool UniqueKeyPool { get; } = new UniqueKeyPool();
         public FontElement? Font { get; private set; }
@@ -158,7 +163,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Command
                 setting = appCommandSettingEntityDao.SelectSettingCommandSetting();
             }
 
-            Font = new FontElement(setting.FontId, MainDatabaseBarrier, DatabaseStatementLoader, LoggerFactory);
+            Font = new FontElement(setting.FontId, MainDatabaseBarrier, DatabaseStatementLoader, DatabaseCommonStatusFactory, LoggerFactory);
             await Font.InitializeAsync(cancellationToken);
 
             IconBox = setting.IconBox;
@@ -230,7 +235,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Command
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var dao = daoFactory.Create<AppCommandSettingEntityDao>();
-                dao.UpdateCommandSettingWidth(Width, DatabaseCommonStatus.CreateCurrentAccount());
+                dao.UpdateCommandSettingWidth(Width, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 

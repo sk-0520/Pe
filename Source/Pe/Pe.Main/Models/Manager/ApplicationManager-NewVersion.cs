@@ -231,6 +231,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
                 Logging.PauseReceiveLog,
                 environmentParameters,
                 ApplicationDiContainer.Build<IDatabaseStatementLoader>(),
+                DatabaseCommonStatusFactory,
+                ApplicationDiContainer.Build<TimeProvider>(),
                 ApplicationDiContainer.Build<LoggerFactory>()
             );
 

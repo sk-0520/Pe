@@ -238,11 +238,12 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
         {
             void PutNotifyLog(string message)
             {
+                var timeProvider = ApplicationDiContainer.Build<TimeProvider>();
                 if(KeyboardNotifyLogId != NotifyLogId.Empty) {
                     NotifyManager.ClearLog(KeyboardNotifyLogId);
                     KeyboardNotifyLogId = NotifyLogId.Empty;
                 }
-                NotifyManager.AppendLogAsync(new NotifyMessage(NotifyLogKind.Normal, Properties.Resources.String_Hook_Keyboard_Header, new NotifyLogContent(message)), cancellationToken);
+                NotifyManager.AppendLogAsync(new NotifyMessage(NotifyLogKind.Normal, Properties.Resources.String_Hook_Keyboard_Header, new NotifyLogContent(message, timeProvider.GetUtcNow().UtcDateTime)), cancellationToken);
             }
 
             switch(job) {
@@ -344,7 +345,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
                     var mainDatabaseDelayWriter = ApplicationDiContainer.Build<IMainDatabaseDelayWriter>();
                     mainDatabaseDelayWriter.Stock(c => {
                         var dao = ApplicationDiContainer.Build<KeyActionsEntityDao>(c, c.Implementation);
-                        dao.UpdateUsageCountIncrement(keyActionId.KeyActionId, DatabaseCommonStatus.CreateCurrentAccount());
+                        dao.UpdateUsageCountIncrement(keyActionId.KeyActionId, DatabaseCommonStatusFactory.CreateCurrentAccount());
                     });
                 }
 
@@ -386,11 +387,12 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
                 if(firstWaitingPressedJob != null) {
                     var factory = new KeyMappingFactory();
                     var cultureService = ApplicationDiContainer.Get<ICultureService>();
+                    var timeProvider = ApplicationDiContainer.Build<TimeProvider>();
                     var keyMessages = firstWaitingPressedJob.GetCurrentMappings().Select(i => factory.ToString(cultureService, i, Properties.Resources.String_Hook_Keyboard_Join));
                     var keyMessage = string.Join(Properties.Resources.String_Hook_Keyboard_Separator, keyMessages);
 
                     if(KeyboardNotifyLogId == NotifyLogId.Empty) {
-                        var logContent = new NotifyLogContent(keyMessage);
+                        var logContent = new NotifyLogContent(keyMessage, timeProvider.GetUtcNow().UtcDateTime);
                         KeyboardNotifyLogId = await NotifyManager.AppendLogAsync(new NotifyMessage(NotifyLogKind.Topmost, Properties.Resources.String_Hook_Keyboard_Header, logContent), cancellationToken);
                     } else {
                         NotifyManager.ReplaceLog(KeyboardNotifyLogId, keyMessage);
@@ -494,7 +496,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
         private void StartDisableSystemIdle()
         {
             var platformConfiguration = ApplicationDiContainer.Build<PlatformConfiguration>();
-            HeartBeatSender = new HeartBeatSender(platformConfiguration.IdleDisableCycleTime, platformConfiguration.IdleCheckCycleTime, LoggerFactory);
+            var timeProvider = ApplicationDiContainer.Build<TimeProvider>();
+            HeartBeatSender = new HeartBeatSender(platformConfiguration.IdleDisableCycleTime, platformConfiguration.IdleCheckCycleTime, timeProvider, LoggerFactory);
             HeartBeatSender.Start();
         }
         private void StopDisableSystemIdle()
@@ -521,7 +524,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
             var delayWriter = ApplicationDiContainer.Build<IMainDatabaseDelayWriter>();
             delayWriter.Stock(c => {
                 var appPlatformSettingEntityDao = ApplicationDiContainer.Build<AppPlatformSettingEntityDao>(c, c.Implementation);
-                appPlatformSettingEntityDao.UpdateSuppressSystemIdle(flag, DatabaseCommonStatus.CreateCurrentAccount());
+                appPlatformSettingEntityDao.UpdateSuppressSystemIdle(flag, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -559,7 +562,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
             var delayWriter = ApplicationDiContainer.Build<IMainDatabaseDelayWriter>();
             delayWriter.Stock(c => {
                 var appPlatformSettingEntityDao = ApplicationDiContainer.Build<AppPlatformSettingEntityDao>(c, c.Implementation);
-                appPlatformSettingEntityDao.UpdateSupportExplorer(flag, DatabaseCommonStatus.CreateCurrentAccount());
+                appPlatformSettingEntityDao.UpdateSupportExplorer(flag, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -576,7 +579,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
             var mainDatabaseBarrier = ApplicationDiContainer.Build<IMainDatabaseBarrier>();
             using var transaction = mainDatabaseBarrier.WaitWrite();
             var appProxySettingEntityDao = ApplicationDiContainer.Build<AppProxySettingEntityDao>(transaction, transaction.Implementation);
-            appProxySettingEntityDao.UpdateToggleProxyIsEnabled(DatabaseCommonStatus.CreateCurrentAccount());
+            appProxySettingEntityDao.UpdateToggleProxyIsEnabled(DatabaseCommonStatusFactory.CreateCurrentAccount());
             transaction.Commit();
         }
 
@@ -641,10 +644,11 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
             } else {
                 if(KeyboardNotifyLogId != NotifyLogId.Empty) {
                     if(!e.Key.IsModifierKey()) {
+                        var timeProvider = ApplicationDiContainer.Build<TimeProvider>();
                         Logger.LogTrace("キー入力該当なし");
                         NotifyManager.ClearLog(KeyboardNotifyLogId);
                         KeyboardNotifyLogId = NotifyLogId.Empty;
-                        NotifyManager.AppendLogAsync(new NotifyMessage(NotifyLogKind.Normal, Properties.Resources.String_Hook_Keyboard_Header, new NotifyLogContent(Properties.Resources.String_Hook_Keyboard_NotFound)), CancellationToken.None);
+                        NotifyManager.AppendLogAsync(new NotifyMessage(NotifyLogKind.Normal, Properties.Resources.String_Hook_Keyboard_Header, new NotifyLogContent(Properties.Resources.String_Hook_Keyboard_NotFound, timeProvider.GetUtcNow().UtcDateTime)), CancellationToken.None);
                     }
                 }
             }

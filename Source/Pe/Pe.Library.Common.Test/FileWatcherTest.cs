@@ -1,13 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Text;
 using System.Threading;
-using System.Threading.Tasks;
 using ContentTypeTextNet.Pe.CommonTest;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
 namespace ContentTypeTextNet.Pe.Library.Common.Test
@@ -24,11 +20,12 @@ namespace ContentTypeTextNet.Pe.Library.Common.Test
             var time = TimeSpan.FromMicroseconds(1);
 
             var called = new HashSet<int>();
+            var timeProvider = new FakeTimeProvider();
 
             using var test = new FileWatcher(new FileWatchParameter {
                 File = file,
                 DelayTime = time,
-            }, NullLoggerFactory.Instance);
+            }, timeProvider, NullLoggerFactory.Instance);
             test.Start();
 
             int step = 0;

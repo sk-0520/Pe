@@ -19,10 +19,10 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.LauncherItemCustomize
 
         #endregion
 
-        public LauncherItemCustomizeEnvironmentVariableViewModel(LauncherItemCustomizeEditorElement model, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public LauncherItemCustomizeEnvironmentVariableViewModel(LauncherItemCustomizeEditorElement model, IContextDispatcher contextDispatcher, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(model, contextDispatcher, loggerFactory)
         {
-            EnvironmentVariableDelayChanger = new DelayAction("環境変数編集:" + Model.LauncherItemId.ToString(), TimeSpan.FromSeconds(5), LoggerFactory);
+            EnvironmentVariableDelayChanger = new DelayAction("環境変数編集:" + Model.LauncherItemId.ToString(), TimeSpan.FromSeconds(5), timeProvider, LoggerFactory);
         }
 
         #region property

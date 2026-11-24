@@ -22,9 +22,10 @@ namespace ContentTypeTextNet.Pe.Main.CrashReport.ViewModels
 
         #endregion
 
-        public CrashReportViewModel(CrashReportElement model, IUserTracker userTracker, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public CrashReportViewModel(CrashReportElement model, IUserTracker userTracker, IContextDispatcher contextDispatcher, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(model, userTracker, contextDispatcher, loggerFactory)
         {
+            TimeProvider = timeProvider;
             RawProperties = Model.RawProperties
                 .Select(i => new CrashReportItemViewModel(i, LoggerFactory))
                 .ToArray()
@@ -34,6 +35,8 @@ namespace ContentTypeTextNet.Pe.Main.CrashReport.ViewModels
         }
 
         #region property
+
+        private TimeProvider TimeProvider { get; }
 
         private ICommandFactory CommandFactory { get; } = new CommandFactory();
 

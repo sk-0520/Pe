@@ -10,6 +10,7 @@ using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
 using ContentTypeTextNet.Pe.Main.Models.Note;
@@ -31,7 +32,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
 
         #endregion
 
-        public NoteContentElement(NoteId noteId, NoteContentKind contentKind, IMainDatabaseBarrier mainDatabaseBarrier, IMainDatabaseDelayWriter mainDatabaseDelayWriter, IDatabaseStatementLoader databaseStatementLoader, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public NoteContentElement(NoteId noteId, NoteContentKind contentKind, IMainDatabaseBarrier mainDatabaseBarrier, IMainDatabaseDelayWriter mainDatabaseDelayWriter, IDatabaseStatementLoader databaseStatementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, IContextDispatcher contextDispatcher, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(loggerFactory)
         {
             NoteId = noteId;
@@ -39,12 +40,14 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
 
             MainDatabaseBarrier = mainDatabaseBarrier;
             DatabaseStatementLoader = databaseStatementLoader;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
 
             ContextDispatcher = contextDispatcher;
 
             MainDatabaseDelayWriter = mainDatabaseDelayWriter;
+            TimeProvider = timeProvider;
 
-            LinkContentDelayChanger = new DelayAction(nameof(LinkContentDelayChanger), TimeSpan.FromSeconds(5), LoggerFactory);
+            LinkContentDelayChanger = new DelayAction(nameof(LinkContentDelayChanger), TimeSpan.FromSeconds(5), timeProvider, LoggerFactory);
         }
 
         #region property
@@ -61,9 +64,11 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
 
         private IMainDatabaseBarrier MainDatabaseBarrier { get; }
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
         private IContextDispatcher ContextDispatcher { get; }
         private IMainDatabaseDelayWriter MainDatabaseDelayWriter { get; }
         private UniqueKeyPool UniqueKeyPool { get; } = new UniqueKeyPool();
+        private TimeProvider TimeProvider { get; }
 
         private NoteLinkWatcher? LinkWatcher { get; set; }
         private DelayAction LinkContentDelayChanger { get; }
@@ -104,7 +109,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
                     RefreshTime = TimeSpan.Zero,
                     IsEnabledRefresh = true,
                 };
-                dao.InsertNewContent(data, DatabaseCommonStatus.CreateCurrentAccount());
+                dao.InsertNewContent(data, DatabaseCommonStatusFactory.CreateCurrentAccount());
                 context.Commit();
             }
         }
@@ -180,7 +185,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var noteViewOffsetsEntityDao = daoFactory.Create<NoteViewOffsetsEntityDao>();
                 noteViewOffsetsEntityDao.DeleteNoteViewOffset(NoteId);
-                noteViewOffsetsEntityDao.InsertNoteViewOffset(NoteId, offset, DatabaseCommonStatus.CreateCurrentAccount());
+                noteViewOffsetsEntityDao.InsertNoteViewOffset(NoteId, offset, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, key);
         }
 
@@ -213,7 +218,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
             ThrowIfDisposed();
 
             if(LinkWatcher == null) {
-                LinkWatcher = new NoteLinkWatcher(noteLinkWatchParameter, LoggerFactory);
+                LinkWatcher = new NoteLinkWatcher(noteLinkWatchParameter, TimeProvider, LoggerFactory);
                 LinkWatcher.FileContentChanged += LinkWatcher2_FileContentChanged;
             }
             LinkWatcher.Start();
@@ -271,7 +276,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
                     ContentKind = contentKind,
                     Content = content,
                 };
-                dao.UpdateContent(data, DatabaseCommonStatus.CreateCurrentAccount());
+                dao.UpdateContent(data, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, stockKey);
         }
 
@@ -340,7 +345,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
                 var daoFactory = new AppDaoFactory(context, DatabaseStatementLoader, LoggerFactory);
                 var dao = daoFactory.Create<NoteContentsEntityDao>();
                 // 環境変数込みで書き込み
-                dao.UpdateLinkEnabled(NoteId, filePath, encoding, noteLinkWatchParameter, DatabaseCommonStatus.CreateCurrentAccount());
+                dao.UpdateLinkEnabled(NoteId, filePath, encoding, noteLinkWatchParameter, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                 context.Commit();
             }
@@ -392,7 +397,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
             using(var context = MainDatabaseBarrier.WaitWrite()) {
                 var daoFactory = new AppDaoFactory(context, DatabaseStatementLoader, LoggerFactory);
                 var dao = daoFactory.Create<NoteContentsEntityDao>();
-                dao.UpdateLinkDisabled(NoteId, DatabaseCommonStatus.CreateCurrentAccount());
+                dao.UpdateLinkDisabled(NoteId, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                 context.Commit();
             }

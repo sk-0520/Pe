@@ -16,10 +16,11 @@ namespace ContentTypeTextNet.Pe.Main.Models.KeyAction
 {
     public class KeyActionFactory
     {
-        public KeyActionFactory(IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, ILoggerFactory loggerFactory)
+        public KeyActionFactory(IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             MainDatabaseBarrier = mainDatabaseBarrier;
             DatabaseStatementLoader = databaseStatementLoader;
+            TimeProvider = timeProvider;
             LoggerFactory = loggerFactory;
             Logger = LoggerFactory.CreateLogger(GetType());
         }
@@ -28,6 +29,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.KeyAction
 
         private IMainDatabaseBarrier MainDatabaseBarrier { get; }
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
+        private TimeProvider TimeProvider { get; }
 
         /// <inheritdoc cref="ILoggerFactory"/>
         private ILoggerFactory LoggerFactory { get; }
@@ -141,7 +143,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.KeyAction
                     disableOptionConverter.ToForever(item.Options)
                 );
 
-                return new KeyActionDisableJob(data, item.Mappings[0]);
+                return new KeyActionDisableJob(data, item.Mappings[0], TimeProvider);
             });
         }
 

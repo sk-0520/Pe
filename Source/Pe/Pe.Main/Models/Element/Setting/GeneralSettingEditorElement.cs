@@ -11,6 +11,7 @@ using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Element.Font;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
@@ -355,13 +356,16 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
 
     public class AppCommandSettingEditorElement: GeneralSettingEditorElementBase
     {
-        public AppCommandSettingEditorElement(IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, ILoggerFactory loggerFactory)
+        public AppCommandSettingEditorElement(IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
             : base(mainDatabaseBarrier, largeDatabaseBarrier, databaseStatementLoader, loggerFactory)
-        { }
+        {
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
+        }
 
         #region property
 
         //public Guid FontId { get; set; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
         public FontElement? Font { get; private set; }
         public IconBox IconBox { get; set; }
         public double Width { get; set; }
@@ -383,7 +387,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
                 setting = appCommandSettingEntityDao.SelectSettingCommandSetting();
             }
 
-            Font = new FontElement(setting.FontId, MainDatabaseBarrier, DatabaseStatementLoader, LoggerFactory);
+            Font = new FontElement(setting.FontId, MainDatabaseBarrier, DatabaseStatementLoader, DatabaseCommonStatusFactory, LoggerFactory);
             await Font.InitializeAsync(cancellationToken);
 
             IconBox = setting.IconBox;
@@ -426,15 +430,17 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
 
     public class AppNoteSettingEditorElement: GeneralSettingEditorElementBase
     {
-        public AppNoteSettingEditorElement(EnvironmentParameters environmentParameters, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, ILoggerFactory loggerFactory)
+        public AppNoteSettingEditorElement(EnvironmentParameters environmentParameters, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
             : base(mainDatabaseBarrier, largeDatabaseBarrier, databaseStatementLoader, loggerFactory)
         {
             EnvironmentParameters = environmentParameters;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
         }
 
         #region property
 
         private EnvironmentParameters EnvironmentParameters { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
         public FontElement? Font { get; private set; }
         public NoteCreateTitleKind TitleKind { get; set; }
         public NoteLayoutKind LayoutKind { get; set; }
@@ -481,7 +487,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
                 }
             }
 
-            Font = new FontElement(setting.FontId, MainDatabaseBarrier, DatabaseStatementLoader, LoggerFactory);
+            Font = new FontElement(setting.FontId, MainDatabaseBarrier, DatabaseStatementLoader, DatabaseCommonStatusFactory, LoggerFactory);
             await Font.InitializeAsync(cancellationToken);
 
             TitleKind = setting.TitleKind;
@@ -534,12 +540,15 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
 
     public class AppStandardInputOutputSettingEditorElement: GeneralSettingEditorElementBase
     {
-        public AppStandardInputOutputSettingEditorElement(IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, ILoggerFactory loggerFactory)
+        public AppStandardInputOutputSettingEditorElement(IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
             : base(mainDatabaseBarrier, largeDatabaseBarrier, databaseStatementLoader, loggerFactory)
-        { }
+        {
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
+        }
 
         #region property
 
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
         public FontElement? Font { get; private set; }
         public Color OutputForegroundColor { get; set; }
         public Color OutputBackgroundColor { get; set; }
@@ -563,7 +572,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Setting
                 setting = appStandardInputOutputSettingEntityDao.SelectSettingStandardInputOutputSetting();
             }
 
-            Font = new FontElement(setting.FontId, MainDatabaseBarrier, DatabaseStatementLoader, LoggerFactory);
+            Font = new FontElement(setting.FontId, MainDatabaseBarrier, DatabaseStatementLoader, DatabaseCommonStatusFactory, LoggerFactory);
             await Font.InitializeAsync(cancellationToken);
 
             OutputForegroundColor = setting.OutputForegroundColor;

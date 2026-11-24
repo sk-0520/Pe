@@ -233,11 +233,11 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.KeyAction
         public static TheoryData<Type, Func<KeyActionDisableJob>> Constructor_Throw_Data => new() {
             {
                 typeof(ArgumentException),
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData())
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData(), TimeProvider.System)
             },
             {
                 typeof(ArgumentException),
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { }, TimeProvider.System)
             },
         };
 
@@ -250,63 +250,63 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.KeyAction
 
         public static TheoryData<Func<KeyActionDisableJob>> Constructor_Data => new() {
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Shift = ModifierKey.Left })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Shift = ModifierKey.Left }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Shift = ModifierKey.Right })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Shift = ModifierKey.Right }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Shift = ModifierKey.Any })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Shift = ModifierKey.Any }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Control = ModifierKey.All })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Control = ModifierKey.All }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Control = ModifierKey.Left })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Control = ModifierKey.Left }, TimeProvider.System    )
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Control = ModifierKey.Right })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Control = ModifierKey.Right }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Control = ModifierKey.Any })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Control = ModifierKey.Any }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Control = ModifierKey.All })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Control = ModifierKey.All }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Alt = ModifierKey.All })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Alt = ModifierKey.All }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Alt = ModifierKey.Left })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Alt = ModifierKey.Left }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Alt = ModifierKey.Right })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Alt = ModifierKey.Right }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Alt = ModifierKey.Any })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Alt = ModifierKey.Any }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Alt = ModifierKey.All })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Alt = ModifierKey.All }, TimeProvider.System )
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Super = ModifierKey.All })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Super = ModifierKey.All }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Super = ModifierKey.Left })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Super = ModifierKey.Left }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Super = ModifierKey.Right })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Super = ModifierKey.Right }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Super = ModifierKey.Any })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Super = ModifierKey.Any }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Super = ModifierKey.All })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Super = ModifierKey.All }, TimeProvider.System)
             },
             {
-                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Key = Key.A })
+                () => new KeyActionDisableJob(new KeyActionDisableData(KeyActionId.NewId(), false), new KeyMappingData() { Key = Key.A }, TimeProvider.System)
             },
-            };
+        };
 
         [Theory]
         [MemberData(nameof(Constructor_Data))]

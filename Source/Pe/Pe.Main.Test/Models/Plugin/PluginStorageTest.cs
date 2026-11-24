@@ -6,6 +6,7 @@ using ContentTypeTextNet.Pe.Bridge.Plugin;
 using ContentTypeTextNet.Pe.Core.Models;
 using ContentTypeTextNet.Pe.Library.DependencyInjection;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Plugin;
 using ContentTypeTextNet.Pe.Library.Database;
@@ -61,7 +62,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Plugin
                     PluginName = this.Information.PluginIdentifiers.PluginName,
                     State = Main.Models.Data.PluginState.Enable,
                 },
-                DatabaseCommonStatus.CreateCurrentAccount()
+                Test.DiContainer.Build<IDatabaseCommonStatusFactory>().CreateCurrentAccount()
             );
             context.Commit();
         }
@@ -134,7 +135,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Plugin
 
             using var writableCommandsPack = Test.DiContainer.Build<IDatabaseBarrierPack>().WaitWrite();
 
-            var persistenceNormal = new PluginPersistenceStorage(this.Information.PluginIdentifiers, this.Information.PluginVersions, writableCommandsPack.Main, Test.DiContainer.Build<IDatabaseStatementLoader>(), false, Test.DiContainer.Build<ILoggerFactory>());
+            var persistenceNormal = new PluginPersistenceStorage(this.Information.PluginIdentifiers, this.Information.PluginVersions, writableCommandsPack.Main, Test.DiContainer.Build<IDatabaseStatementLoader>(), false, Test.DiContainer.Build<IDatabaseCommonStatusFactory>(), Test.DiContainer.Build<ILoggerFactory>());
 
             Assert.False(persistenceNormal.Exists(""));
             Assert.False(persistenceNormal.TryGet<string>("", out _));
@@ -189,13 +190,13 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Plugin
             DeletePluginSetting();
 
             using(var writableCommandsPack = Test.DiContainer.Build<IDatabaseBarrierPack>().WaitWrite()) {
-                var persistenceNormal = new PluginPersistenceStorage(this.Information.PluginIdentifiers, this.Information.PluginVersions, writableCommandsPack.Main, Test.DiContainer.Build<IDatabaseStatementLoader>(), false, Test.DiContainer.Build<ILoggerFactory>());
+                var persistenceNormal = new PluginPersistenceStorage(this.Information.PluginIdentifiers, this.Information.PluginVersions, writableCommandsPack.Main, Test.DiContainer.Build<IDatabaseStatementLoader>(), false, Test.DiContainer.Build<IDatabaseCommonStatusFactory>(), Test.DiContainer.Build<ILoggerFactory>());
                 Assert.True(persistenceNormal.Set("", "test", PluginPersistenceFormat.Text));
                 Test.DiContainer.Build<IDatabaseBarrierPack>().Save();
             }
 
             using(var readonlyCommandsPack = Test.DiContainer.Build<IDatabaseBarrierPack>().WaitRead()) {
-                var persistenceNormal = new PluginPersistenceStorage(this.Information.PluginIdentifiers, this.Information.PluginVersions, readonlyCommandsPack.Main, Test.DiContainer.Build<IDatabaseStatementLoader>(), true, Test.DiContainer.Build<ILoggerFactory>());
+                var persistenceNormal = new PluginPersistenceStorage(this.Information.PluginIdentifiers, this.Information.PluginVersions, readonlyCommandsPack.Main, Test.DiContainer.Build<IDatabaseStatementLoader>(), true, Test.DiContainer.Build<IDatabaseCommonStatusFactory>(), Test.DiContainer.Build<ILoggerFactory>());
                 if(persistenceNormal.TryGet<string>("", out var test1)) {
                     Assert.Equal("test", test1);
                 } else {
@@ -207,7 +208,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Plugin
 
             // 書き込み可能トランザクションでも IsReadOnly が優先される
             using(var writableCommandsPack = Test.DiContainer.Build<IDatabaseBarrierPack>().WaitWrite()) {
-                var persistenceNormal = new PluginPersistenceStorage(this.Information.PluginIdentifiers, this.Information.PluginVersions, writableCommandsPack.Main, Test.DiContainer.Build<IDatabaseStatementLoader>(), true, Test.DiContainer.Build<ILoggerFactory>());
+                var persistenceNormal = new PluginPersistenceStorage(this.Information.PluginIdentifiers, this.Information.PluginVersions, writableCommandsPack.Main, Test.DiContainer.Build<IDatabaseStatementLoader>(), true, Test.DiContainer.Build<IDatabaseCommonStatusFactory>(), Test.DiContainer.Build<ILoggerFactory>());
                 if(persistenceNormal.TryGet<string>("", out var test1)) {
                     Assert.Equal("test", test1);
                 } else {
@@ -224,7 +225,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Plugin
         {
             DeletePluginSetting();
 
-            var persistenceNormal = new PluginPersistenceStorage(this.Information.PluginIdentifiers, this.Information.PluginVersions, Test.DiContainer.Build<IMainDatabaseBarrier>(), Test.DiContainer.Build<IDatabaseStatementLoader>(), false, Test.DiContainer.Build<ILoggerFactory>());
+            var persistenceNormal = new PluginPersistenceStorage(this.Information.PluginIdentifiers, this.Information.PluginVersions, Test.DiContainer.Build<IMainDatabaseBarrier>(), Test.DiContainer.Build<IDatabaseStatementLoader>(), false, Test.DiContainer.Build<IDatabaseCommonStatusFactory>(), Test.DiContainer.Build<ILoggerFactory>());
 
             Assert.False(persistenceNormal.Exists(""));
             Assert.False(persistenceNormal.TryGet<string>("", out _));
@@ -279,7 +280,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Plugin
         {
             DeletePluginSetting();
 
-            var persistenceNormal = new PluginPersistenceStorage(this.Information.PluginIdentifiers, this.Information.PluginVersions, Test.DiContainer.Build<IMainDatabaseBarrier>(), Test.DiContainer.Build<IMainDatabaseDelayWriter>(), Test.DiContainer.Build<IDatabaseStatementLoader>(), Test.DiContainer.Build<ILoggerFactory>());
+            var persistenceNormal = new PluginPersistenceStorage(this.Information.PluginIdentifiers, this.Information.PluginVersions, Test.DiContainer.Build<IMainDatabaseBarrier>(), Test.DiContainer.Build<IMainDatabaseDelayWriter>(), Test.DiContainer.Build<IDatabaseStatementLoader>(), Test.DiContainer.Build<IDatabaseCommonStatusFactory>(), Test.DiContainer.Build<ILoggerFactory>());
 
             Assert.False(persistenceNormal.Exists(""));
             Assert.False(persistenceNormal.TryGet<string>("", out _));

@@ -43,12 +43,14 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
         private int _referenceCount;
 
         #endregion
-        public HttpUserAgent(string name, HttpClient httpClient, ILoggerFactory loggerFactory)
+
+        public HttpUserAgent(string name, HttpClient httpClient, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             Logger = loggerFactory.CreateLogger(GetType());
 
             Name = name;
             HttpClient = httpClient;
+            TimeProvider = timeProvider;
             this._referenceCount = 1;
         }
 
@@ -56,6 +58,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
 
         private ILogger Logger { get; }
         protected private HttpClient HttpClient { get; }
+        protected TimeProvider TimeProvider { get; }
 
         public string Name { get; }
 
@@ -184,7 +187,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
     /// <inheritdoc cref="IHttpUserAgentFactory"/>
     internal class HttpUserAgentFactory: IHttpUserAgentFactory
     {
-        public HttpUserAgentFactory(WebConfiguration webConfiguration, IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, ILoggerFactory loggerFactory)
+        public HttpUserAgentFactory(WebConfiguration webConfiguration, IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             LoggerFactory = loggerFactory;
             Logger = LoggerFactory.CreateLogger(GetType());
@@ -192,6 +195,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
             WebConfiguration = webConfiguration;
             MainDatabaseBarrier = mainDatabaseBarrier;
             DatabaseStatementLoader = databaseStatementLoader;
+            TimeProvider = timeProvider;
         }
 
         #region property
@@ -202,6 +206,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
         private ILogger Logger { get; }
         private WebConfiguration WebConfiguration { get; }
         private IMainDatabaseBarrier MainDatabaseBarrier { get; }
+        private TimeProvider TimeProvider { get; }
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
         private IDictionary<string, HttpUserAgent> Pool { get; } = new Dictionary<string, HttpUserAgent>();
 
@@ -259,7 +264,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
             var ua = ApplicationStringFormats.GetHttpUserAgentValue(WebConfiguration.ClientUserAgentFormat);
             httpClient.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", ua);
 
-            var newUserAgent = new HttpUserAgent(name, httpClient, LoggerFactory);
+            var newUserAgent = new HttpUserAgent(name, httpClient, TimeProvider, LoggerFactory);
             return newUserAgent;
         }
 

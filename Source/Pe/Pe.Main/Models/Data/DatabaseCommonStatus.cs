@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using ContentTypeTextNet.Pe.Bridge.Models;
-using ContentTypeTextNet.Pe.Bridge.Plugin;
 
 namespace ContentTypeTextNet.Pe.Main.Models.Data
 {
@@ -37,7 +35,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Data
         #endregion
     }
 
-    internal class DatabaseCommonStatus: IDatabaseCommonStatus
+    internal record class DatabaseCommonStatus: IDatabaseCommonStatus
     {
         #region define
 
@@ -46,37 +44,22 @@ namespace ContentTypeTextNet.Pe.Main.Models.Data
 
         #endregion
 
+        public DatabaseCommonStatus(TimeProvider timeProvider)
+        {
+            TimeProvider = timeProvider;
+        }
+
         #region property
 
-        public string? Account { get; set; }
-        public string? ProgramName { get; set; }
-        public Version? ProgramVersion { get; set; }
+        private TimeProvider TimeProvider { get; }
+
+        public required string Account { get; init; }
+        public required string ProgramName { get; init; }
+        public required Version ProgramVersion { get; init; }
 
         #endregion
 
         #region function
-
-        public static DatabaseCommonStatus CreateCurrentAccount()
-        {
-            var assembly = Assembly.GetExecutingAssembly();
-            var assemblyName = assembly.GetName();
-
-            return new DatabaseCommonStatus() {
-                Account = Environment.UserName,
-                ProgramName = assemblyName.Name,
-                ProgramVersion = assemblyName.Version,
-            };
-        }
-
-        public static DatabaseCommonStatus CreatePluginAccount(IPluginIdentifiers pluginIdentifiers, IPluginVersions pluginVersions)
-        {
-            return new DatabaseCommonStatus() {
-                Account = Environment.UserName,
-                ProgramName = pluginIdentifiers.PluginName,
-                ProgramVersion = pluginVersions.PluginVersion,
-            };
-        }
-        public static DatabaseCommonStatus CreatePluginAccount(IPluginInformation pluginInformation) => CreatePluginAccount(pluginInformation.PluginIdentifiers, pluginInformation.PluginVersions);
 
         void WriteCreateCore(IWritableCreateDto dto, [DateTimeKind(DateTimeKind.Utc)] DateTime timestamp)
         {
@@ -101,17 +84,17 @@ namespace ContentTypeTextNet.Pe.Main.Models.Data
 
         public void WriteCreateTo(IWritableCreateDto dto)
         {
-            WriteCreateCore(dto, DateTime.UtcNow);
+            WriteCreateCore(dto, TimeProvider.GetUtcNow().UtcDateTime);
         }
 
         public void WriteUpdateTo(IWritableUpdateDto dto)
         {
-            WriteUpdateCore(dto, DateTime.UtcNow);
+            WriteUpdateCore(dto, TimeProvider.GetUtcNow().UtcDateTime);
         }
 
         public void WriteCommonTo(IWritableCommonDto dto)
         {
-            var timestamp = DateTime.UtcNow;
+            var timestamp = TimeProvider.GetUtcNow().UtcDateTime;
 
             WriteCreateCore(dto, timestamp);
             WriteUpdateCore(dto, timestamp);

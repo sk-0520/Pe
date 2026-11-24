@@ -1,8 +1,7 @@
 using System;
 using ContentTypeTextNet.Pe.Bridge.Models;
-using ContentTypeTextNet.Pe.Core.Models;
-using ContentTypeTextNet.Pe.Main.Models.Element.LauncherItemCustomize;
 using ContentTypeTextNet.Pe.Library.Common;
+using ContentTypeTextNet.Pe.Main.Models.Element.LauncherItemCustomize;
 using ICSharpCode.AvalonEdit.Document;
 using Microsoft.Extensions.Logging;
 
@@ -16,10 +15,10 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.LauncherItemCustomize
 
         #endregion
 
-        public LauncherItemCustomizeCommentViewModel(LauncherItemCustomizeEditorElement model, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public LauncherItemCustomizeCommentViewModel(LauncherItemCustomizeEditorElement model, IContextDispatcher contextDispatcher, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(model, contextDispatcher, loggerFactory)
         {
-            CommentDelayChanger = new DelayAction("コメント編集: " + Model.LauncherItemId.ToString(), TimeSpan.FromSeconds(3), LoggerFactory);
+            CommentDelayChanger = new DelayAction("コメント編集: " + Model.LauncherItemId.ToString(), TimeSpan.FromSeconds(3), timeProvider, LoggerFactory);
 
             CommentDocument = new TextDocument(Model.Comment);
             CommentDocument.TextChanged += CommentDocument_TextChanged;

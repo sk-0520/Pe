@@ -14,6 +14,7 @@ using ContentTypeTextNet.Pe.Library.Common.Linq;
 using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Library.DependencyInjection;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Manager;
 using ContentTypeTextNet.Pe.Main.Models.Platform;
 using ContentTypeTextNet.Pe.Main.Models.Plugin;
@@ -50,7 +51,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
             );
             var delayWriterWaitTimePack = new DelayWriterWaitTimePack(TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3));
             var environmentParameters = ApplicationDiContainer.Build<EnvironmentParameters>();
-            ApplicationDiContainer.Register<IDatabaseStatementLoader, ApplicationDatabaseStatementLoader>(new ApplicationDatabaseStatementLoader(environmentParameters.MainSqlDirectory, TimeSpan.FromMinutes(6), null, environmentParameters.ApplicationConfiguration.File.GivePriorityToFile, LoggerFactory));
+            ApplicationDiContainer.Register<IDatabaseStatementLoader, ApplicationDatabaseStatementLoader>(new ApplicationDatabaseStatementLoader(environmentParameters.MainSqlDirectory, TimeSpan.FromMinutes(6), null, environmentParameters.ApplicationConfiguration.File.GivePriorityToFile, TimeProvider.System, LoggerFactory));
             ApplicationDiContainer.RegisterDatabase(factory, delayWriterWaitTimePack, LoggerFactory);
 
             CommandLine = new CommandLineParser();
@@ -144,6 +145,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
                 Logging.PauseReceiveLog,
                 ApplicationDiContainer.Build<EnvironmentParameters>(),
                 ApplicationDiContainer.Build<IDatabaseStatementLoader>(),
+                ApplicationDiContainer.Build<IDatabaseCommonStatusFactory>(),
+                ApplicationDiContainer.Build<TimeProvider>(),
                 ApplicationDiContainer.Build<LoggerFactory>()
             );
 

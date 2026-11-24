@@ -2,6 +2,7 @@ using System;
 using ContentTypeTextNet.Pe.Bridge.Models;
 using ContentTypeTextNet.Pe.Core.ViewModels;
 using ContentTypeTextNet.Pe.Main.Models.Element.Setting;
+using ContentTypeTextNet.Pe.Main.Models.Platform;
 using ContentTypeTextNet.Pe.Main.ViewModels.LauncherItemCustomize;
 using Microsoft.Extensions.Logging;
 
@@ -9,8 +10,8 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.Setting
 {
     public sealed class LauncherItemSettingEditorViewModel: LauncherItemCustomizeEditorViewModel
     {
-        public LauncherItemSettingEditorViewModel(LauncherItemSettingEditorElement model, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
-            : base(model, contextDispatcher, loggerFactory)
+        public LauncherItemSettingEditorViewModel(LauncherItemSettingEditorElement model, IContextDispatcher contextDispatcher, EnvironmentPathExecuteFileCache environmentPathExecuteFileCache, TimeProvider timeProvider, ILoggerFactory loggerFactory)
+            : base(model, contextDispatcher, environmentPathExecuteFileCache, timeProvider, loggerFactory)
         {
             Editor = model;
         }

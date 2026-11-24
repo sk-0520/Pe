@@ -112,10 +112,6 @@ namespace ContentTypeTextNet.Pe.Main.Models.Data
 
     public record NotifyLogContent: IReadOnlyNotifyLogContent
     {
-        public NotifyLogContent(string content)
-            : this(content, DateTime.UtcNow)
-        { }
-
         public NotifyLogContent(string content, [DateTimeKind(DateTimeKind.Utc)] DateTime timestamp)
         {
             Message = content;

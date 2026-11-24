@@ -7,6 +7,7 @@ using ContentTypeTextNet.Pe.Bridge.Models;
 using ContentTypeTextNet.Pe.CommonTest;
 using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Library.DependencyInjection;
+using ContentTypeTextNet.Pe.Library.Provider;
 using ContentTypeTextNet.Pe.Main.Models;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Configuration;
@@ -14,6 +15,7 @@ using ContentTypeTextNet.Pe.Main.Models.Data;
 using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
 using ContentTypeTextNet.Pe.Main.Models.Manager;
+using ContentTypeTextNet.Pe.Main.Models.Platform;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -80,9 +82,13 @@ namespace ContentTypeTextNet.Pe.Main.Test
             diContainer
                 .Register<ILoggerFactory, ILoggerFactory>(loggerFactory)
                 .Register(timeProvider ?? TimeProvider.System)
+                .Register(EnvironmentProvider.Default)
+                .Register<IDatabaseCommonStatusFactory, DatabaseCommonStatusFactory>(DiLifecycle.Transient)
                 .Register<IIdFactory, IdFactory>(DiLifecycle.Transient)
                 .Register<IHashAlgorithmFactory, HashAlgorithmFactory>(DiLifecycle.Transient)
             ;
+
+            diContainer.Register(new EnvironmentPathExecuteFileCache(diContainer.Build<TimeProvider>(), TimeSpan.FromHours(3)));
 
             return diContainer;
         }
@@ -110,8 +116,8 @@ namespace ContentTypeTextNet.Pe.Main.Test
             var sqlRootDirPath = Path.Combine(Path.GetDirectoryName(testAssemblyPath)!, "etc", "sql", "ContentTypeTextNet.Pe.Main");
 
             diContainer
-                .Register<IDatabaseStatementLoader, ApplicationDatabaseStatementLoader>(new ApplicationDatabaseStatementLoader(new DirectoryInfo(sqlRootDirPath), TimeSpan.FromMinutes(6), null, true, diContainer.Build<LoggerFactory>()))
-                .Register<IDatabaseCommonStatus>(DatabaseCommonStatus.CreateCurrentAccount())
+                .Register<IDatabaseStatementLoader, ApplicationDatabaseStatementLoader>(new ApplicationDatabaseStatementLoader(new DirectoryInfo(sqlRootDirPath), TimeSpan.FromMinutes(6), null, true, TimeProvider.System, diContainer.Build<LoggerFactory>()))
+                .Register<IDatabaseCommonStatus>(diContainer.Build<IDatabaseCommonStatusFactory>().CreateCurrentAccount())
                 .RegisterDatabase(factoryPack, delayWriterWaitTimePack, diContainer.Build<ILoggerFactory>())
             ;
 

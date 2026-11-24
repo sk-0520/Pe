@@ -44,10 +44,11 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.StandardInputOutput
 
         #endregion
 
-        public StandardInputOutputViewModel(StandardInputOutputElement model, IUserTracker userTracker, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public StandardInputOutputViewModel(StandardInputOutputElement model, IUserTracker userTracker, IContextDispatcher contextDispatcher, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(model, userTracker, contextDispatcher, loggerFactory)
         {
             Font = new FontViewModel(model.Font!, ContextDispatcher, LoggerFactory);
+            TimeProvider = timeProvider;
 
             this._isTopmost = model.IsTopmost;
 
@@ -60,6 +61,8 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.StandardInputOutput
         }
 
         #region property
+
+        private TimeProvider TimeProvider { get; }
 
         public RequestSender FileSelectRequest { get; } = new RequestSender();
 
@@ -188,8 +191,9 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.StandardInputOutput
                 }
 
                 Logger.LogDebug("add: {RawValue}", rawValue);
+                var timestamp = TimeProvider.GetUtcNow().UtcDateTime;
                 // 入力履歴
-                var element = new StandardInputOutputHistoryViewModel(rawValue, DateTime.UtcNow, LoggerFactory);
+                var element = new StandardInputOutputHistoryViewModel(rawValue, timestamp, LoggerFactory);
                 var item = InputtedHistories.FirstOrDefault(i => i.Value == rawValue);
                 if(item != null) {
                     InputtedHistories.Remove(item);

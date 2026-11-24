@@ -37,12 +37,15 @@ namespace ContentTypeTextNet.Pe.Main.Models.Platform
     /// </summary>
     public class EnvironmentExecuteFile
     {
-        public EnvironmentExecuteFile(ILoggerFactory loggerFactory)
+        public EnvironmentExecuteFile(TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
+            TimeProvider = timeProvider;
             Logger = loggerFactory.CreateLogger(GetType());
         }
 
         #region property
+
+        private TimeProvider TimeProvider { get; }
 
         private ILogger Logger { get; }
 
@@ -143,14 +146,15 @@ namespace ContentTypeTextNet.Pe.Main.Models.Platform
 
     public class EnvironmentPathExecuteFileCache
     {
-        public EnvironmentPathExecuteFileCache(TimeSpan cacheTime)
+        public EnvironmentPathExecuteFileCache(TimeProvider timeProvider, TimeSpan cacheTime)
         {
+            TimeProvider = timeProvider;
             CacheTime = cacheTime;
         }
 
         #region property
 
-        public static EnvironmentPathExecuteFileCache Instance { get; } = new EnvironmentPathExecuteFileCache(TimeSpan.FromHours(3));
+        private TimeProvider TimeProvider { get; }
 
         /// <summary>
         /// 次に %PATH% を検索するまでの時間。
@@ -171,9 +175,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Platform
 
         public IReadOnlyList<EnvironmentPathExecuteItem> GetItems(ILoggerFactory loggerFactory)
         {
-            if(LastSearch + CacheTime < DateTime.UtcNow) {
-                LastSearch = DateTime.UtcNow;
-                var environmentExecuteFile = new EnvironmentExecuteFile(loggerFactory);
+            if(LastSearch + CacheTime < TimeProvider.GetUtcNow().UtcDateTime) {
+                LastSearch = TimeProvider.GetUtcNow().UtcDateTime;
+                var environmentExecuteFile = new EnvironmentExecuteFile(TimeProvider, loggerFactory);
                 var pathItems = environmentExecuteFile.GetPathExecuteFiles();
                 PathItemsCache.AddRange(pathItems);
             }
@@ -195,10 +199,10 @@ namespace ContentTypeTextNet.Pe.Main.Models.Platform
         /// <param name="command"></param>
         /// <param name="loggerFactory"></param>
         /// <returns></returns>
-        public static EnvironmentPathExecuteItem? FindExecuteItem(this EnvironmentPathExecuteFileCache cache, string command, ILoggerFactory loggerFactory)
+        public static EnvironmentPathExecuteItem? FindExecuteItem(this EnvironmentPathExecuteFileCache cache, string command, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             var pathItems = cache.GetItems(loggerFactory);
-            var environmentExecuteFile = new EnvironmentExecuteFile(loggerFactory);
+            var environmentExecuteFile = new EnvironmentExecuteFile(timeProvider, loggerFactory);
             var pathItem = environmentExecuteFile.Get(command, pathItems);
             return pathItem;
         }
@@ -208,10 +212,10 @@ namespace ContentTypeTextNet.Pe.Main.Models.Platform
         /// </summary>
         /// <param name="path">対象パス。</param>
         /// <returns>フルパス。<param name="path" />がすでにフルパスの場合やコマンドが見つからない場合は<param name="path" />をそのまま返す。</returns>
-        public static string ToFullPathIfExistsCommand(this EnvironmentPathExecuteFileCache cache, string path, ILoggerFactory loggerFactory)
+        public static string ToFullPathIfExistsCommand(this EnvironmentPathExecuteFileCache cache, string path, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             if(!Path.IsPathRooted(path)) {
-                var pathItem = cache.FindExecuteItem(path, loggerFactory);
+                var pathItem = cache.FindExecuteItem(path, timeProvider, loggerFactory);
                 if(pathItem != null) {
                     return pathItem.File.FullName;
                 }

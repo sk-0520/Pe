@@ -2,10 +2,11 @@ using System;
 using System.Linq;
 using System.Windows;
 using ContentTypeTextNet.Pe.Core.Models;
-using ContentTypeTextNet.Pe.Library.DependencyInjection;
 using ContentTypeTextNet.Pe.Core.ViewModels;
-using Microsoft.Extensions.Logging;
+using ContentTypeTextNet.Pe.Library.DependencyInjection;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
+using ContentTypeTextNet.Pe.Main.Models.Database;
+using Microsoft.Extensions.Logging;
 
 namespace ContentTypeTextNet.Pe.Main.Models.Applications
 {
@@ -70,8 +71,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
         public static TContainer RegisterDatabase<TContainer>(this TContainer container, ApplicationDatabaseFactoryPack factoryPack, DelayWriterWaitTimePack delayWriterWaitTimePack, ILoggerFactory loggerFactory)
             where TContainer : IDiRegisterContainer
         {
-            var accessorPack = ApplicationDatabaseAccessorPack.Create(factoryPack, loggerFactory);
             var timeProvider = container.Build<TimeProvider>();
+            var accessorPack = ApplicationDatabaseAccessorPack.Create(factoryPack, timeProvider, loggerFactory);
+            var databaseCommonStatusFactory = container.Build<IDatabaseCommonStatusFactory>();
 
             var readerWriterLockerPack = new ApplicationReadWriteLockHelperPack(
                 new ApplicationMainReadWriteLockHelper(),
@@ -81,7 +83,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
             var barrierPack = new ApplicationDatabaseBarrierPack(
                 new ApplicationDatabaseBarrier(accessorPack.Main, readerWriterLockerPack.Main, loggerFactory),
                 new ApplicationDatabaseBarrier(accessorPack.Large, readerWriterLockerPack.Large, loggerFactory),
-                new ApplicationDatabaseBarrier(accessorPack.Temporary, readerWriterLockerPack.Temporary, loggerFactory)
+                new ApplicationDatabaseBarrier(accessorPack.Temporary, readerWriterLockerPack.Temporary, loggerFactory),
+                databaseCommonStatusFactory
             );
 
             var delayWriterPack = new ApplicationDatabaseDelayWriterPack(

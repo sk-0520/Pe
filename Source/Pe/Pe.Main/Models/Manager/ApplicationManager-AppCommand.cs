@@ -33,6 +33,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
         private IEnumerable<ApplicationCommandParameter> CreateApplicationCommandParameters()
         {
             var factory = ApplicationDiContainer.Build<ApplicationCommandParameterFactory>();
+            var timeProvider = ApplicationDiContainer.Build<TimeProvider>();
 
             var result = new List<ApplicationCommandParameter> {
                 factory.CreateParameter(ApplicationCommand.Close, p => {
@@ -73,7 +74,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
                     var log = new NotifyMessage(
                         NotifyLogKind.Normal,
                         Properties.Resources.String_Proxy_Toggle_Header,
-                        new NotifyLogContent(isEnabledProxy ? Properties.Resources.String_Proxy_Toggle_Content_IsEnabled: Properties.Resources.String_Proxy_Toggle_Content_IsDisabled)
+                        new NotifyLogContent(isEnabledProxy ? Properties.Resources.String_Proxy_Toggle_Content_IsEnabled: Properties.Resources.String_Proxy_Toggle_Content_IsDisabled, timeProvider.GetUtcNow().UtcDateTime)
                     );
                     NotifyManager.AppendLogAsync(log, CancellationToken.None);
                 }),

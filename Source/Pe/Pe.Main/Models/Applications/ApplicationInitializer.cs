@@ -21,6 +21,7 @@ using ContentTypeTextNet.Pe.Main.Models.Element.Setting.Factory;
 using ContentTypeTextNet.Pe.Main.Models.KeyAction;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
 using ContentTypeTextNet.Pe.Main.Models.Manager;
+using ContentTypeTextNet.Pe.Main.Models.Platform;
 using ContentTypeTextNet.Pe.Main.Models.Plugin;
 using ContentTypeTextNet.Pe.Main.Models.Plugin.Addon;
 using ContentTypeTextNet.Pe.Main.Models.Plugin.Preferences;
@@ -341,18 +342,18 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
                 new ApplicationDatabaseFactory(true, false)
             );
         }
-        private IDatabaseStatementLoader GetDatabaseStatementLoader(EnvironmentParameters environmentParameters, ILoggerFactory loggerFactory)
+        private IDatabaseStatementLoader GetDatabaseStatementLoader(EnvironmentParameters environmentParameters, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             DatabaseAccessor? statementAccessor = null;
             environmentParameters.SqlStatementAccessorFile.Refresh();
             if(environmentParameters.SqlStatementAccessorFile.Exists) {
-                statementAccessor = new ApplicationDatabaseAccessor(new ApplicationDatabaseFactory(environmentParameters.SqlStatementAccessorFile, true, true), loggerFactory);
+                statementAccessor = new ApplicationDatabaseAccessor(new ApplicationDatabaseFactory(environmentParameters.SqlStatementAccessorFile, true, true), timeProvider, loggerFactory);
             }
 
-            return new ApplicationDatabaseStatementLoader(environmentParameters.MainSqlDirectory, TimeSpan.Zero, statementAccessor, environmentParameters.ApplicationConfiguration.File.GivePriorityToFile, loggerFactory);
+            return new ApplicationDatabaseStatementLoader(environmentParameters.MainSqlDirectory, TimeSpan.Zero, statementAccessor, environmentParameters.ApplicationConfiguration.File.GivePriorityToFile, timeProvider, loggerFactory);
         }
 
-        private void FirstSetup(EnvironmentParameters environmentParameters, ILoggerFactory loggerFactory, ILogger logger)
+        private void FirstSetup(EnvironmentParameters environmentParameters, IDatabaseCommonStatusFactory databaseCommonStatusFactory, TimeProvider timeProvider, ILoggerFactory loggerFactory, ILogger logger)
         {
             logger.LogInformation("初回セットアップ");
 
@@ -373,27 +374,27 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
 
             var idFactory = new IdFactory(loggerFactory);
             using(var factoryPack = CreateDatabaseFactoryPack(environmentParameters, false, logger))
-            using(var accessorPack = ApplicationDatabaseAccessorPack.Create(factoryPack, loggerFactory)) {
-                var statementLoader = GetDatabaseStatementLoader(environmentParameters, loggerFactory);
+            using(var accessorPack = ApplicationDatabaseAccessorPack.Create(factoryPack, timeProvider, loggerFactory)) {
+                var statementLoader = GetDatabaseStatementLoader(environmentParameters, timeProvider, loggerFactory);
                 using var statementLoaderDisposer = statementLoader as IDisposable;
-                var databaseSetupper = new DatabaseSetupper(idFactory, statementLoader, loggerFactory);
+                var databaseSetupper = new DatabaseSetupper(idFactory, statementLoader, databaseCommonStatusFactory, loggerFactory);
                 databaseSetupper.Initialize(accessorPack);
             }
         }
 
-        private bool NormalSetup(out (ApplicationDatabaseFactoryPack factory, ApplicationDatabaseAccessorPack accessor) pack, EnvironmentParameters environmentParameters, ILoggerFactory loggerFactory, ILogger logger)
+        private bool NormalSetup(out (ApplicationDatabaseFactoryPack factory, ApplicationDatabaseAccessorPack accessor) pack, EnvironmentParameters environmentParameters, IDatabaseCommonStatusFactory databaseCommonStatusFactory, TimeProvider timeProvider, ILoggerFactory loggerFactory, ILogger logger)
         {
             logger.LogInformation("DBセットアップ");
 
             using var factoryPack = CreateDatabaseFactoryPack(environmentParameters, false, logger);
-            using var accessorPack = ApplicationDatabaseAccessorPack.Create(factoryPack, loggerFactory);
+            using var accessorPack = ApplicationDatabaseAccessorPack.Create(factoryPack, timeProvider, loggerFactory);
 
             var idFactory = new IdFactory(loggerFactory);
 
-            var statementLoader = GetDatabaseStatementLoader(environmentParameters, loggerFactory);
+            var statementLoader = GetDatabaseStatementLoader(environmentParameters, timeProvider, loggerFactory);
             using var statementLoaderDisposer = statementLoader as IDisposable;
 
-            var databaseSetupper = new DatabaseSetupper(idFactory, statementLoader, loggerFactory);
+            var databaseSetupper = new DatabaseSetupper(idFactory, statementLoader, databaseCommonStatusFactory, loggerFactory);
 
             //前回実行バージョンの取得と取得失敗時に再セットアップ処理
             var lastVersion = databaseSetupper.GetLastVersion(accessorPack.Main);
@@ -407,7 +408,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
             databaseSetupper.Migrate(accessorPack, lastVersion);
 
             pack.factory = CreateDatabaseFactoryPack(environmentParameters, true, logger);
-            pack.accessor = ApplicationDatabaseAccessorPack.Create(factoryPack, loggerFactory);
+            pack.accessor = ApplicationDatabaseAccessorPack.Create(factoryPack, timeProvider, loggerFactory);
 
             foreach(var accessor in pack.accessor.Items) {
                 databaseSetupper.CheckForeignKey(accessor);
@@ -419,25 +420,27 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
         private ApplicationDiContainer SetupContainer(EnvironmentParameters environmentParameters, ApplicationDatabaseFactoryPack? factory, CultureService cultureService, ILoggerFactory loggerFactory)
         {
             var container = new ApplicationDiContainer();
+            var timeProvider = TimeProvider.System;
 
             var delayWriterWaitTimePack = new DelayWriterWaitTimePack(TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3));
 
             DatabaseAccessor? statementAccessor = null;
             environmentParameters.SqlStatementAccessorFile.Refresh();
             if(environmentParameters.SqlStatementAccessorFile.Exists) {
-                statementAccessor = new ApplicationDatabaseAccessor(new ApplicationDatabaseFactory(environmentParameters.SqlStatementAccessorFile, true, true), loggerFactory);
+                statementAccessor = new ApplicationDatabaseAccessor(new ApplicationDatabaseFactory(environmentParameters.SqlStatementAccessorFile, true, true), timeProvider, loggerFactory);
             }
 
             // DIコンテナ一次登録（システム関係）
             container
                 // .NET エコシステム
                 .Register<ILoggerFactory, ILoggerFactory>(loggerFactory)
-                .Register(TimeProvider.System)
+                .Register(timeProvider)
 
                 // おれおれ エコシステム
                 .Register<IDiContainer, ApplicationDiContainer>(container)
                 .Register(EnvironmentProvider.Default)
                 .Register(FileSystemProvider.Default)
+                .Register<IDatabaseCommonStatusFactory, DatabaseCommonStatusFactory>(DiLifecycle.Transient)
 
                 // 以下アプリケーション
 
@@ -486,8 +489,10 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
                 .Register<ISettingElementFactory, SettingElementFactory>(DiLifecycle.Transient)
             ;
 
+            container.Register(new EnvironmentPathExecuteFileCache(container.Build<TimeProvider>(), TimeSpan.FromHours(3)));
+
             if(factory is not null) {
-                container.Register<IDatabaseStatementLoader, ApplicationDatabaseStatementLoader>(new ApplicationDatabaseStatementLoader(environmentParameters.MainSqlDirectory, TimeSpan.FromMinutes(6), statementAccessor, environmentParameters.ApplicationConfiguration.File.GivePriorityToFile, loggerFactory));
+                container.Register<IDatabaseStatementLoader, ApplicationDatabaseStatementLoader>(new ApplicationDatabaseStatementLoader(environmentParameters.MainSqlDirectory, TimeSpan.FromMinutes(6), statementAccessor, environmentParameters.ApplicationConfiguration.File.GivePriorityToFile, container.Get<TimeProvider>(), loggerFactory));
                 container.RegisterDatabase(factory, delayWriterWaitTimePack, loggerFactory);
             }
 
@@ -669,9 +674,11 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
             }
             environmentParameters.SetFileSystemInitialized();
 
+            IDatabaseCommonStatusFactory databaseCommonStatusFactory = new DatabaseCommonStatusFactory(EnvironmentProvider.Default, TimeProvider.System);
+
             if(RunModeUtility.IsBuildPersistence(RunMode)) {
                 if(IsFirstStartup) {
-                    FirstSetup(environmentParameters, loggerFactory, logger);
+                    FirstSetup(environmentParameters, databaseCommonStatusFactory, TimeProvider.System, loggerFactory, logger);
                 }
             }
 
@@ -682,11 +689,11 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
             ApplicationDatabaseFactoryPack? factory = null;
             if(RunModeUtility.IsBuildPersistence(RunMode)) {
                 (ApplicationDatabaseFactoryPack factory, ApplicationDatabaseAccessorPack accessor) pack;
-                if(!NormalSetup(out pack, environmentParameters, loggerFactory, logger)) {
+                if(!NormalSetup(out pack, environmentParameters, databaseCommonStatusFactory, TimeProvider.System, loggerFactory, logger)) {
                     logger.LogWarning("再初期化処理実施");
                     // データぶっ壊れてる系
-                    FirstSetup(environmentParameters, loggerFactory, logger);
-                    var retryResult = NormalSetup(out pack, environmentParameters, loggerFactory, logger);
+                    FirstSetup(environmentParameters, databaseCommonStatusFactory, TimeProvider.System, loggerFactory, logger);
+                    var retryResult = NormalSetup(out pack, environmentParameters, databaseCommonStatusFactory, TimeProvider.System, loggerFactory, logger);
                     if(!retryResult) {
                         logger.LogWarning("あかんかったわ");
                         throw new ApplicationInitializerException();
@@ -713,6 +720,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
             StatusManager = SetupStatusManager(DiContainer);
             ClipboardManager = SetupClipboardManager(DiContainer);
             UserAgentManager = SetupUserAgentManager(DiContainer);
+            // DI コンテナから再生成
+            databaseCommonStatusFactory = DiContainer.Build<IDatabaseCommonStatusFactory>();
 
             if(RunModeUtility.IsBuildPersistence(RunMode)) {
                 var cultureServiceChanger = DiContainer.Build<CultureServiceChanger>(CultureService.Instance, WindowManager);
@@ -729,10 +738,10 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
                     ;
                     using(var context = mainDatabaseBarrier.WaitWrite()) {
                         var appExecuteSettingEntityDao = DiContainer.Build<AppExecuteSettingEntityDao>(context, context.Implementation);
-                        appExecuteSettingEntityDao.UpdateExecuteSettingAcceptInput(userId, acceptResult.IsEnabledTelemetry, DatabaseCommonStatus.CreateCurrentAccount());
+                        appExecuteSettingEntityDao.UpdateExecuteSettingAcceptInput(userId, acceptResult.IsEnabledTelemetry, databaseCommonStatusFactory.CreateCurrentAccount());
 
                         var appUpdateSettingEntityDao = DiContainer.Build<AppUpdateSettingEntityDao>(context, context.Implementation);
-                        appUpdateSettingEntityDao.UpdateReleaseVersion(acceptResult.UpdateKind, DatabaseCommonStatus.CreateCurrentAccount());
+                        appUpdateSettingEntityDao.UpdateReleaseVersion(acceptResult.UpdateKind, databaseCommonStatusFactory.CreateCurrentAccount());
 
                         context.Commit();
                     }
@@ -746,7 +755,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
                             var userIdManager = DiContainer.Build<UserIdManager>();
                             if(!userIdManager.IsValidUserId(setting.UserId)) {
                                 logger.LogInformation("統計情報送信は有効だがユーザーIDが不正のため無効化: {UserId}", setting.UserId);
-                                appExecuteSettingEntityDao.UpdateExecuteSettingAcceptInput(string.Empty, false, DatabaseCommonStatus.CreateCurrentAccount());
+                                appExecuteSettingEntityDao.UpdateExecuteSettingAcceptInput(string.Empty, false, databaseCommonStatusFactory.CreateCurrentAccount());
                                 context.Commit();
                             }
                         }

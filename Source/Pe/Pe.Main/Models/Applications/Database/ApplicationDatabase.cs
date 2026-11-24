@@ -66,12 +66,6 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
             ConnectionString = builder.ToString();
         }
 
-        #region property
-
-        public TimeProvider TimeProvider { get; init; } = TimeProvider.System;
-
-        #endregion
-
         #region IDatabaseFactory
 
         /// <inheritdoc cref="IDatabaseFactory.CreateConnection"/>
@@ -104,10 +98,10 @@ namespace ContentTypeTextNet.Pe.Main.Models.Applications
     /// </summary>
     internal class ApplicationDatabaseAccessor: SqliteAccessor, IMainDatabaseAccessor, ILargeDatabaseAccessor, ITemporaryDatabaseAccessor
     {
-        public ApplicationDatabaseAccessor(ApplicationDatabaseFactory databaseFactory, ILoggerFactory loggerFactory)
+        public ApplicationDatabaseAccessor(ApplicationDatabaseFactory databaseFactory, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(databaseFactory, loggerFactory)
         {
-            var loggingMiddleware = new AppLoggingMiddleware(databaseFactory.TimeProvider, LoggerFactory);
+            var loggingMiddleware = new AppLoggingMiddleware(timeProvider, LoggerFactory);
 
             Middleware = new Middleware() {
                 Statements = [
@@ -189,11 +183,11 @@ limit
 
         #endregion
 
-        public ApplicationDatabaseStatementLoader(DirectoryInfo baseDirectory, TimeSpan timelimit, DatabaseAccessor? statementAccessor, bool givePriorityToFile, ILoggerFactory loggerFactory)
+        public ApplicationDatabaseStatementLoader(DirectoryInfo baseDirectory, TimeSpan timelimit, DatabaseAccessor? statementAccessor, bool givePriorityToFile, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(loggerFactory)
         {
             BaseDirectory = baseDirectory;
-            StatementCache = new ReferencePool<string, string>(TimeSpan.FromMinutes(10), timelimit, false, loggerFactory);
+            StatementCache = new ReferencePool<string, string>(TimeSpan.FromMinutes(10), timelimit, false, timeProvider, loggerFactory);
             GivePriorityToFile = givePriorityToFile;
             StatementAccessor = statementAccessor;
 

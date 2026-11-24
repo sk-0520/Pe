@@ -284,15 +284,15 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
         #region event
         #endregion
 
-        public NotifyManager(IDiContainer diContainer, NotifyLogConfiguration notifyLogConfiguration, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public NotifyManager(IDiContainer diContainer, NotifyLogConfiguration notifyLogConfiguration, IContextDispatcher contextDispatcher, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(diContainer, loggerFactory)
         {
             ContextDispatcher = contextDispatcher;
+            TimeProvider = timeProvider;
             TopmostNotifyLogsImpl = new ObservableCollection<NotifyLogItemElement>();
             StreamNotifyLogsImpl = new ObservableCollection<NotifyLogItemElement>();
             TopmostNotifyLogs = new ReadOnlyObservableCollection<NotifyLogItemElement>(TopmostNotifyLogsImpl);
             StreamNotifyLogs = new ReadOnlyObservableCollection<NotifyLogItemElement>(StreamNotifyLogsImpl);
-
             NotifyLogLifeTimes = new Dictionary<NotifyLogKind, TimeSpan>() {
                 [NotifyLogKind.Normal] = notifyLogConfiguration.NormalLogDisplayTime,
                 [NotifyLogKind.Command] = notifyLogConfiguration.CommandLogDisplayTime,
@@ -315,6 +315,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
         IReadOnlyDictionary<NotifyLogKind, TimeSpan> NotifyLogLifeTimes { get; }
 
         IContextDispatcher ContextDispatcher { get; }
+        private TimeProvider TimeProvider { get; }
+
         private ObservableCollection<NotifyLogItemElement> TopmostNotifyLogsImpl { get; }
         private ObservableCollection<NotifyLogItemElement> StreamNotifyLogsImpl { get; }
         private KeyedCollection<NotifyLogId, NotifyLogItemElement> NotifyLogs { get; } = new SimpleKeyedCollection<NotifyLogId, NotifyLogItemElement>(v => v.NotifyLogId);
@@ -555,7 +557,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
             Logger.LogDebug("[{Header}] 変更: {ContentMessage}, {NotifyLogId}", element.Header, contentMessage, element.NotifyLogId);
 
             ContextDispatcher.BeginAsync(() => {
-                element.ChangeContent(new NotifyLogContent(contentMessage, DateTime.UtcNow));
+                element.ChangeContent(new NotifyLogContent(contentMessage, TimeProvider.GetUtcNow().UtcDateTime));
                 OnNotifyEventChanged(NotifyEventKind.Change, element);
             });
         }
@@ -602,7 +604,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Manager
 
         private void StreamTimer_Elapsed(object? sender, ElapsedEventArgs e)
         {
-            var time = DateTime.UtcNow;
+            var time = TimeProvider.GetUtcNow().UtcDateTime;
             var removeLogs = StreamNotifyLogsImpl
                 .Where(i => i.Content.Timestamp + NotifyLogLifeTimes[i.Kind] < time)
                 .Select(i => i.NotifyLogId)

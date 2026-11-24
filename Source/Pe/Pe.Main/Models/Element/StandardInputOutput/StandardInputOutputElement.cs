@@ -8,6 +8,7 @@ using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Element.Font;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
@@ -26,7 +27,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.StandardInputOutput
 
         #endregion
 
-        public StandardInputOutputElement(string captionName, Process process, IScreen screen, IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IOrderManager orderManager, ILoggerFactory loggerFactory)
+        public StandardInputOutputElement(string captionName, Process process, IScreen screen, IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, IOrderManager orderManager, ILoggerFactory loggerFactory)
             : base(loggerFactory)
         {
             if(!process.EnableRaisingEvents) {
@@ -38,6 +39,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.StandardInputOutput
             Screen = screen;
             MainDatabaseBarrier = mainDatabaseBarrier;
             DatabaseStatementLoader = databaseStatementLoader;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
             OrderManager = orderManager;
 
             Process.Exited += Process_Exited;
@@ -50,6 +52,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.StandardInputOutput
         private IScreen Screen { get; }
         private IMainDatabaseBarrier MainDatabaseBarrier { get; }
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
         private IOrderManager OrderManager { get; }
 
         public StreamReceiver? OutputStreamReceiver { get; private set; }
@@ -150,7 +153,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.StandardInputOutput
                 setting = appStandardInputOutputSettingEntityDao.SelectSettingStandardInputOutputSetting();
             }
 
-            Font = new FontElement(setting.FontId, MainDatabaseBarrier, DatabaseStatementLoader, LoggerFactory);
+            Font = new FontElement(setting.FontId, MainDatabaseBarrier, DatabaseStatementLoader, DatabaseCommonStatusFactory, LoggerFactory);
             await Font.InitializeAsync(cancellationToken);
 
             OutputForegroundColor = setting.OutputForegroundColor;

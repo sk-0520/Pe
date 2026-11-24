@@ -18,12 +18,12 @@ namespace ContentTypeTextNet.Pe.Main.Models.Platform
     /// </summary>
     public class PlatformThemeLoader: DisposerBase, IPlatformTheme
     {
-        public PlatformThemeLoader(PlatformConfiguration platformConfiguration, ILoggerFactory loggerFactory)
+        public PlatformThemeLoader(PlatformConfiguration platformConfiguration, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             Logger = loggerFactory.CreateLogger(GetType());
             PlatformConfiguration = platformConfiguration;
 
-            DelayChanger = new DelayAction(GetType().Name, TimeSpan.FromMilliseconds(400), loggerFactory);
+            DelayChanger = new DelayAction(GetType().Name, TimeSpan.FromMilliseconds(400), timeProvider, loggerFactory);
             Refresh();
         }
 

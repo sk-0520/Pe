@@ -69,7 +69,7 @@ namespace ContentTypeTextNet.Pe.Library.Common
 
         #endregion
 
-        public FileWatcher(FileWatchParameter watchParameter, ILoggerFactory loggerFactory)
+        public FileWatcher(FileWatchParameter watchParameter, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             ArgumentNullException.ThrowIfNull(watchParameter);
             if(watchParameter.File == null) {
@@ -79,7 +79,7 @@ namespace ContentTypeTextNet.Pe.Library.Common
             WatchParameter = watchParameter;
             Logger = loggerFactory.CreateLogger(GetType());
 
-            DelayWatcher = new DelayAction(WatchParameter.File.Name, watchParameter.DelayTime, loggerFactory);
+            DelayWatcher = new DelayAction(WatchParameter.File.Name, watchParameter.DelayTime, timeProvider, loggerFactory);
         }
 
         #region property

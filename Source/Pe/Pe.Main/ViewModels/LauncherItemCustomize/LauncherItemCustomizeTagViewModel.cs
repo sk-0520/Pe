@@ -18,10 +18,10 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.LauncherItemCustomize
 
         #endregion
 
-        public LauncherItemCustomizeTagViewModel(LauncherItemCustomizeEditorElement model, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public LauncherItemCustomizeTagViewModel(LauncherItemCustomizeEditorElement model, IContextDispatcher contextDispatcher, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(model, contextDispatcher, loggerFactory)
         {
-            TagDelayChanger = new DelayAction("タグ編集編集:" + Model.LauncherItemId.ToString(), TimeSpan.FromSeconds(3), LoggerFactory);
+            TagDelayChanger = new DelayAction("タグ編集編集:" + Model.LauncherItemId.ToString(), TimeSpan.FromSeconds(3), timeProvider, LoggerFactory);
             TagDocument = new TextDocument(string.Join(Environment.NewLine, Model.TagItems));
             TagDocument.TextChanged += TagDocument_TextChanged;
         }

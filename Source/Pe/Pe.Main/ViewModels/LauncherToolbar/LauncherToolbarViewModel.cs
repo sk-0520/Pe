@@ -53,7 +53,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.LauncherToolbar
 
         #endregion
 
-        public LauncherToolbarViewModel(LauncherToolbarElement model, IKeyGestureGuide keyGestureGuide, LauncherToolbarConfiguration launcherToolbarConfiguration, IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IPlatformTheme platformThemeLoader, ILauncherToolbarTheme launcherToolbarTheme, IGeneralTheme generalTheme, IUserTracker userTracker, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public LauncherToolbarViewModel(LauncherToolbarElement model, IKeyGestureGuide keyGestureGuide, LauncherToolbarConfiguration launcherToolbarConfiguration, IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IPlatformTheme platformThemeLoader, ILauncherToolbarTheme launcherToolbarTheme, IGeneralTheme generalTheme, IUserTracker userTracker, IContextDispatcher contextDispatcher, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(model, userTracker, contextDispatcher, loggerFactory)
         {
             KeyGestureGuide = keyGestureGuide;
@@ -111,7 +111,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.LauncherToolbar
 
             TemporaryGroupTooltipInitialShowDelayMilliseconds = (int)LauncherToolbarConfiguration.TemporaryGroupTooltipInitialShowDelay.TotalMilliseconds;
             TemporaryGroupTooltipShowDurationMilliseconds = (int)LauncherToolbarConfiguration.TemporaryGroupTooltipShowDuration.TotalMilliseconds;
-            TemporaryGroupApplyDelayAction = new DelayAction("temp group", LauncherToolbarConfiguration.TemporaryGroupApplyDelayTime, LoggerFactory);
+            TemporaryGroupApplyDelayAction = new DelayAction("temp group", LauncherToolbarConfiguration.TemporaryGroupApplyDelayTime, timeProvider, LoggerFactory);
         }
 
         #region property

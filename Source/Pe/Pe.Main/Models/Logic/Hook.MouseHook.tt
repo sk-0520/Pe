@@ -56,7 +56,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
                 case (int)WM.WM_MOUSEMOVE:
                     target = MouseMove;
                     if(target != null) {
-                        e = new MouseHookEventArgs(lParam);
+                        e = new MouseHookEventArgs(TimeProvider.GetUtcNow().UtcDateTime, lParam);
                     }
                     break;
 
@@ -68,7 +68,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
                 case (int)WM.<#= buttonEvent.Message #>:
                     target = <#= buttonEvent.Event #>;
                     if(target != null) {
-                        e = new MouseHookEventArgs(MouseButton.<#= buttonEvent.MouseButton #>, MouseButtonState.<#= buttonEvent.ButtonState #>, lParam);
+                        e = new MouseHookEventArgs(TimeProvider.GetUtcNow().UtcDateTime, MouseButton.<#= buttonEvent.MouseButton #>, MouseButtonState.<#= buttonEvent.ButtonState #>, lParam);
                     }
                     break;
 
@@ -85,12 +85,12 @@ namespace ContentTypeTextNet.Pe.Main.Models.Logic
                         if(xButton == (int)XBUTTON.XBUTTON1) {
                             target = <#= buttonEvent.Event #>;
                             if(target != null) {
-                                e = new MouseHookEventArgs(1, MouseButtonState.<#= buttonEvent.ButtonState #>, msll);
+                                e = new MouseHookEventArgs(TimeProvider.GetUtcNow().UtcDateTime, 1, MouseButtonState.<#= buttonEvent.ButtonState #>, msll);
                             }
                         } else if (xButton == (int)XBUTTON.XBUTTON2) {
                             target = <#= buttonEvent.Event #>;
                             if(target != null) {
-                                e = new MouseHookEventArgs(2, MouseButtonState.<#= buttonEvent.ButtonState #>, msll);
+                                e = new MouseHookEventArgs(TimeProvider.GetUtcNow().UtcDateTime, 2, MouseButtonState.<#= buttonEvent.ButtonState #>, msll);
                             }
                         }
                     }

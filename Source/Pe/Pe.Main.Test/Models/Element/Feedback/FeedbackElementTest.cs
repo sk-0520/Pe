@@ -1,3 +1,4 @@
+using System;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -50,6 +51,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Element.Feedback
                 }))
             ;
 
+            var timeProvider = TimeProvider.System;
             var test = new FeedbackElement(
                 applicationConfiguration.Api,
                 mainDatabaseBarrier,
@@ -57,6 +59,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Element.Feedback
                 mockCultureService,
                 mockOrderManager,
                 Test.UserAgentManager,
+                timeProvider,
                 mockLog.Factory
             );
             await test.InitializeAsync(CancellationToken.None);

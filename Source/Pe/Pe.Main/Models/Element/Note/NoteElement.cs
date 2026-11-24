@@ -21,6 +21,7 @@ using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Configuration;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Domain;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Element.Font;
@@ -60,7 +61,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
 
         #endregion
 
-        public NoteElement(NoteId noteId, IScreen? dockScreen, NoteStartupPosition startupPosition, IOrderManager orderManager, INotifyManager notifyManager, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IMainDatabaseDelayWriter mainDatabaseDelayWriter, IDatabaseStatementLoader databaseStatementLoader, NoteConfiguration noteConfiguration, IContextDispatcher contextDispatcher, INoteTheme noteTheme, IIdFactory idFactory, ILoggerFactory loggerFactory)
+        public NoteElement(NoteId noteId, IScreen? dockScreen, NoteStartupPosition startupPosition, IOrderManager orderManager, INotifyManager notifyManager, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IMainDatabaseDelayWriter mainDatabaseDelayWriter, IDatabaseStatementLoader databaseStatementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, NoteConfiguration noteConfiguration, IContextDispatcher contextDispatcher, INoteTheme noteTheme, IIdFactory idFactory, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(loggerFactory)
         {
             NoteId = noteId;
@@ -71,8 +72,10 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
             MainDatabaseBarrier = mainDatabaseBarrier;
             LargeDatabaseBarrier = largeDatabaseBarrier;
             DatabaseStatementLoader = databaseStatementLoader;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
             NoteConfiguration = noteConfiguration;
             ContextDispatcher = contextDispatcher;
+            TimeProvider = timeProvider;
             NoteTheme = noteTheme;
             IdFactory = idFactory;
 
@@ -86,6 +89,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
         private NoteConfiguration NoteConfiguration { get; }
         private System.Timers.Timer? HideWaitTimer { get; set; }
         private IIdFactory IdFactory { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
 
         /// <summary>
         /// DB から取得して設定したりそれでも保存しなかったりするまさに変数。
@@ -102,6 +106,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
         private ILargeDatabaseBarrier LargeDatabaseBarrier { get; }
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
         private IContextDispatcher ContextDispatcher { get; }
+        private TimeProvider TimeProvider { get; }
         private INoteTheme NoteTheme { get; }
         public SavingFontElement? FontElement { get; private set; }
 
@@ -277,9 +282,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
 
                 var daoFactory = new AppDaoFactory(context, DatabaseStatementLoader, LoggerFactory);
                 var notesEntityDao = daoFactory.Create<NotesEntityDao>();
-                notesEntityDao.InsertNewNote(noteData, DatabaseCommonStatus.CreateCurrentAccount());
+                notesEntityDao.InsertNewNote(noteData, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
-                ScreenUtility.RegisterDatabase(DockScreen, context, DatabaseStatementLoader, DatabaseCommonStatus.CreateCurrentAccount(), LoggerFactory);
+                ScreenUtility.RegisterDatabase(DockScreen, context, DatabaseStatementLoader, DatabaseCommonStatusFactory.CreateCurrentAccount(), LoggerFactory);
 
                 noteData = notesEntityDao.SelectNote(NoteId)!;
 
@@ -364,7 +369,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
 
             var daoFactory = new AppDaoFactory(context, DatabaseStatementLoader, LoggerFactory);
             var notesEntityDao = daoFactory.Create<NotesEntityDao>();
-            notesEntityDao.UpdateFontId(NoteId, fontElement.FontId, DatabaseCommonStatus.CreateCurrentAccount());
+            notesEntityDao.UpdateFontId(NoteId, fontElement.FontId, DatabaseCommonStatusFactory.CreateCurrentAccount());
         }
 
         public void ToggleCompactDelaySave()
@@ -383,7 +388,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var notesEntityDao = daoFactory.Create<NotesEntityDao>();
-                notesEntityDao.UpdateCompact(NoteId, IsCompact, DatabaseCommonStatus.CreateCurrentAccount());
+                notesEntityDao.UpdateCompact(NoteId, IsCompact, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -395,7 +400,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var notesEntityDao = daoFactory.Create<NotesEntityDao>();
-                notesEntityDao.UpdateTopmost(NoteId, IsTopmost, DatabaseCommonStatus.CreateCurrentAccount());
+                notesEntityDao.UpdateTopmost(NoteId, IsTopmost, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -412,7 +417,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var notesEntityDao = daoFactory.Create<NotesEntityDao>();
-                notesEntityDao.UpdateLock(NoteId, IsLocked, DatabaseCommonStatus.CreateCurrentAccount());
+                notesEntityDao.UpdateLock(NoteId, IsLocked, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -424,7 +429,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var notesEntityDao = daoFactory.Create<NotesEntityDao>();
-                notesEntityDao.UpdateTextWrap(NoteId, TextWrap, DatabaseCommonStatus.CreateCurrentAccount());
+                notesEntityDao.UpdateTextWrap(NoteId, TextWrap, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -440,7 +445,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var notesEntityDao = daoFactory.Create<NotesEntityDao>();
-                notesEntityDao.UpdateTitle(NoteId, Title, DatabaseCommonStatus.CreateCurrentAccount());
+                notesEntityDao.UpdateTitle(NoteId, Title, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -471,7 +476,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
                     Width = size.Width,
                     Height = size.Height,
                 };
-                noteLayoutsEntityDao.UpdatePickupLayout(layout, viewAreaChangeTargets.HasFlag(ViewAreaChangeTarget.Location), viewAreaChangeTargets.HasFlag(ViewAreaChangeTarget.Size), DatabaseCommonStatus.CreateCurrentAccount());
+                noteLayoutsEntityDao.UpdatePickupLayout(layout, viewAreaChangeTargets.HasFlag(ViewAreaChangeTarget.Location), viewAreaChangeTargets.HasFlag(ViewAreaChangeTarget.Size), DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -493,11 +498,11 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
 
                 var screensEntityDao = daoFactory.Create<ScreensEntityDao>();
                 if(!screensEntityDao.SelectExistsScreen(screen.DeviceName)) {
-                    screensEntityDao.InsertScreen(screen, DatabaseCommonStatus.CreateCurrentAccount());
+                    screensEntityDao.InsertScreen(screen, DatabaseCommonStatusFactory.CreateCurrentAccount());
                 }
 
                 if(screen.DeviceName != currentNote.ScreenName) {
-                    notesEntityDao.UpdateScreen(NoteId, screen.DeviceName, DatabaseCommonStatus.CreateCurrentAccount());
+                    notesEntityDao.UpdateScreen(NoteId, screen.DeviceName, DatabaseCommonStatusFactory.CreateCurrentAccount());
                 }
 
             }, UniqueKeyPool.Get());
@@ -511,7 +516,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var notesEntityDao = daoFactory.Create<NotesEntityDao>();
-                notesEntityDao.UpdateForegroundColor(NoteId, ForegroundColor, DatabaseCommonStatus.CreateCurrentAccount());
+                notesEntityDao.UpdateForegroundColor(NoteId, ForegroundColor, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
         public void ChangeBackgroundColorDelaySave(Color color)
@@ -522,7 +527,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var notesEntityDao = daoFactory.Create<NotesEntityDao>();
-                notesEntityDao.UpdateBackgroundColor(NoteId, BackgroundColor, DatabaseCommonStatus.CreateCurrentAccount());
+                notesEntityDao.UpdateBackgroundColor(NoteId, BackgroundColor, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -534,7 +539,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var notesEntityDao = daoFactory.Create<NotesEntityDao>();
-                notesEntityDao.UpdateCaptionPosition(NoteId, CaptionPosition, DatabaseCommonStatus.CreateCurrentAccount());
+                notesEntityDao.UpdateCaptionPosition(NoteId, CaptionPosition, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -659,13 +664,13 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
                     var daoFactory = new AppDaoFactory(context, DatabaseStatementLoader, LoggerFactory);
                     var noteContentsEntityDao = daoFactory.Create<NoteContentsEntityDao>();
                     if(noteContentsEntityDao.SelectExistsContent(contentData.NoteId)) {
-                        noteContentsEntityDao.UpdateContent(contentData, DatabaseCommonStatus.CreateCurrentAccount());
+                        noteContentsEntityDao.UpdateContent(contentData, DatabaseCommonStatusFactory.CreateCurrentAccount());
                     } else {
-                        noteContentsEntityDao.InsertNewContent(contentData, DatabaseCommonStatus.CreateCurrentAccount());
+                        noteContentsEntityDao.InsertNewContent(contentData, DatabaseCommonStatusFactory.CreateCurrentAccount());
                     }
 
                     var notesEntityDao = daoFactory.Create<NotesEntityDao>();
-                    notesEntityDao.UpdateContentKind(NoteId, toContentKind, DatabaseCommonStatus.CreateCurrentAccount());
+                    notesEntityDao.UpdateContentKind(NoteId, toContentKind, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                     context.Commit();
                 }
@@ -683,13 +688,13 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
             using(var context = MainDatabaseBarrier.WaitWrite()) {
                 var daoFactory = new AppDaoFactory(context, DatabaseStatementLoader, LoggerFactory);
                 var notesEntityDao = daoFactory.Create<NotesEntityDao>();
-                notesEntityDao.UpdateLayoutKind(NoteId, layoutData.LayoutKind, DatabaseCommonStatus.CreateCurrentAccount());
+                notesEntityDao.UpdateLayoutKind(NoteId, layoutData.LayoutKind, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                 var noteLayoutsEntityDao = daoFactory.Create<NoteLayoutsEntityDao>();
                 if(noteLayoutsEntityDao.SelectExistsLayout(NoteId, layoutData.LayoutKind)) {
-                    noteLayoutsEntityDao.UpdateLayout(layoutData, DatabaseCommonStatus.CreateCurrentAccount());
+                    noteLayoutsEntityDao.UpdateLayout(layoutData, DatabaseCommonStatusFactory.CreateCurrentAccount());
                 } else {
-                    noteLayoutsEntityDao.InsertLayout(layoutData, DatabaseCommonStatus.CreateCurrentAccount());
+                    noteLayoutsEntityDao.InsertLayout(layoutData, DatabaseCommonStatusFactory.CreateCurrentAccount());
                 }
 
                 context.Commit();
@@ -709,7 +714,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var notesEntityDao = daoFactory.Create<NotesEntityDao>();
-                notesEntityDao.UpdateVisible(NoteId, IsVisible, DatabaseCommonStatus.CreateCurrentAccount());
+                notesEntityDao.UpdateVisible(NoteId, IsVisible, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -721,7 +726,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
             MainDatabaseDelayWriter.Stock(c => {
                 var daoFactory = new AppDaoFactory(c, DatabaseStatementLoader, LoggerFactory);
                 var notesEntityDao = daoFactory.Create<NotesEntityDao>();
-                notesEntityDao.UpdateHiddenMode(NoteId, HiddenMode, DatabaseCommonStatus.CreateCurrentAccount());
+                notesEntityDao.UpdateHiddenMode(NoteId, HiddenMode, DatabaseCommonStatusFactory.CreateCurrentAccount());
             }, UniqueKeyPool.Get());
         }
 
@@ -749,9 +754,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
                 var daoFactory = new AppDaoFactory(context, DatabaseStatementLoader, LoggerFactory);
                 var noteLayoutsEntityDao = daoFactory.Create<NoteLayoutsEntityDao>();
                 if(noteLayoutsEntityDao.SelectExistsLayout(layout.NoteId, layout.LayoutKind)) {
-                    noteLayoutsEntityDao.UpdateLayout(layout, DatabaseCommonStatus.CreateCurrentAccount());
+                    noteLayoutsEntityDao.UpdateLayout(layout, DatabaseCommonStatusFactory.CreateCurrentAccount());
                 } else {
-                    noteLayoutsEntityDao.InsertLayout(layout, DatabaseCommonStatus.CreateCurrentAccount());
+                    noteLayoutsEntityDao.InsertLayout(layout, DatabaseCommonStatusFactory.CreateCurrentAccount());
                 }
                 context.Commit();
             }
@@ -869,7 +874,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
                             NoteFilePath = path,
                             Sequence = sequence,
                         };
-                        noteFilesEntityDao.InsertNoteFiles(noteFileData, DatabaseCommonStatus.CreateCurrentAccount());
+                        noteFilesEntityDao.InsertNoteFiles(noteFileData, DatabaseCommonStatusFactory.CreateCurrentAccount());
                     }
 
                     var todo = false;
@@ -1036,7 +1041,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Note
                                 new Dictionary<string, string>() {
                                     ["NOTE-CAPTION"] = Title,
                                 }
-                            )
+                            ),
+                            TimeProvider.GetUtcNow().UtcDateTime
                         ),
                         () => {
                             if(!ViewCreated) {

@@ -23,9 +23,10 @@ namespace ContentTypeTextNet.Pe.Main.Models.Platform
 
         #endregion
 
-        public ExplorerSupporter(TimeSpan checkSpan, int cacheSize, ILoggerFactory loggerFactory)
+        public ExplorerSupporter(TimeSpan checkSpan, int cacheSize, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             Logger = loggerFactory.CreateLogger(GetType());
+            TimeProvider = timeProvider;
 
             CheckSpan = checkSpan;
             Timer = new Timer() {
@@ -38,6 +39,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Platform
 
         #region property
 
+        private TimeProvider TimeProvider { get; }
         private ILogger Logger { get; }
 
         private Timer Timer { get; }

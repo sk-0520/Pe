@@ -32,7 +32,7 @@ namespace ContentTypeTextNet.Pe.Main.ViewModels.ReleaseNote
         private IWebViewInitializer WebViewInitializer { get; }
 
         [DateTimeKind(DateTimeKind.Utc)]
-        public DateTime Release => Model?.NewVersionItem.Release ?? DateTime.UtcNow;
+        public DateTime Release => Model?.NewVersionItem.Release ?? DateTime.MinValue.ToUniversalTime(); // 失敗時に対する TimeProvider の出番はない。
         public Version Version => Model?.NewVersionItem.Version ?? new Version();
         public string Revision => Model?.NewVersionItem.Revision ?? string.Empty;
         public bool IsCheckOnly => Model?.IsCheckOnly ?? true;

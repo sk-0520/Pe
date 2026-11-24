@@ -10,6 +10,7 @@ using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Launcher;
 using ContentTypeTextNet.Pe.Main.Models.Manager;
@@ -26,12 +27,15 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.ExtendsExecute
 
         #endregion
 
-        public ExtendsExecuteElement(string captionName, LauncherFileData launcherFileData, IReadOnlyList<LauncherEnvironmentVariableData> launcherEnvironmentVariables, LauncherRedoData launcherRedoData, IScreen screen, IOrderManager orderManager, INotifyManager notifyManager, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
+        public ExtendsExecuteElement(string captionName, LauncherFileData launcherFileData, IReadOnlyList<LauncherEnvironmentVariableData> launcherEnvironmentVariables, LauncherRedoData launcherRedoData, IScreen screen, IOrderManager orderManager, INotifyManager notifyManager, IContextDispatcher contextDispatcher, EnvironmentPathExecuteFileCache environmentPathExecuteFileCache, IDatabaseCommonStatusFactory databaseCommonStatusFactory, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(loggerFactory)
         {
             CaptionName = captionName;
             LauncherFileData = launcherFileData;
             EnvironmentVariables = launcherEnvironmentVariables;
+            EnvironmentPathExecuteFileCache = environmentPathExecuteFileCache;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
+            TimeProvider = timeProvider;
             LauncherRedoData = launcherRedoData;
             Screen = screen;
 
@@ -54,7 +58,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.ExtendsExecute
         private IOrderManager OrderManager { get; }
         private INotifyManager NotifyManager { get; }
         private IContextDispatcher ContextDispatcher { get; }
-
+        private EnvironmentPathExecuteFileCache EnvironmentPathExecuteFileCache { get; }
+        protected IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
+        protected TimeProvider TimeProvider { get; }
         private bool ViewCreated { get; set; }
 
         public bool IsVisible
@@ -74,7 +80,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.ExtendsExecute
             ThrowIfDisposed();
 
             try {
-                var launcherExecutor = new LauncherExecutor(EnvironmentPathExecuteFileCache.Instance, OrderManager, NotifyManager, ContextDispatcher, LoggerFactory);
+                var launcherExecutor = new LauncherExecutor(EnvironmentPathExecuteFileCache, OrderManager, NotifyManager, ContextDispatcher, TimeProvider, LoggerFactory);
                 var result = await launcherExecutor.ExecuteAsync(LauncherItemKind.File, fileData, fileData, environmentVariables, redoData, screen, cancellationToken);
                 return result;
             } catch(Exception ex) {
@@ -148,8 +154,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.ExtendsExecute
 
     public sealed class LauncherExtendsExecuteElement: ExtendsExecuteElement, ILauncherItemId
     {
-        public LauncherExtendsExecuteElement(LauncherItemId launcherItemId, IScreen screen, IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IOrderManager orderManager, INotifyManager notifyManager, IContextDispatcher contextDispatcher, ILoggerFactory loggerFactory)
-            : base(string.Empty, new LauncherFileData(), new List<LauncherEnvironmentVariableData>(), new LauncherRedoData(), screen, orderManager, notifyManager, contextDispatcher, loggerFactory)
+        public LauncherExtendsExecuteElement(LauncherItemId launcherItemId, IScreen screen, IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IOrderManager orderManager, INotifyManager notifyManager, IContextDispatcher contextDispatcher, EnvironmentPathExecuteFileCache environmentPathExecuteFileCache, IDatabaseCommonStatusFactory databaseCommonStatusFactory, TimeProvider timeProvider, ILoggerFactory loggerFactory)
+            : base(string.Empty, new LauncherFileData(), new List<LauncherEnvironmentVariableData>(), new LauncherRedoData(), screen, orderManager, notifyManager, contextDispatcher, environmentPathExecuteFileCache, databaseCommonStatusFactory, timeProvider, loggerFactory)
         {
             LauncherItemId = launcherItemId;
             MainDatabaseBarrier = mainDatabaseBarrier;
@@ -276,7 +282,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.ExtendsExecute
                     var launcherItemsEntityDao = daoFactory.Create<LauncherItemsEntityDao>();
                     var launcherItemHistoriesEntityDao = daoFactory.Create<LauncherItemHistoriesEntityDao>();
 
-                    launcherItemsEntityDao.UpdateExecuteCountIncrement(LauncherItemId, DatabaseCommonStatus.CreateCurrentAccount());
+                    launcherItemsEntityDao.UpdateExecuteCountIncrement(LauncherItemId, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                     var item = launcherItemsEntityDao.SelectLauncherItem(LauncherItemId);
                     if(item.Kind == LauncherItemKind.File) {
@@ -285,12 +291,12 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.ExtendsExecute
 
                         launcherItemHistoriesEntityDao.DeleteHistory(LauncherItemId, LauncherHistoryKind.Option, fileData.Option);
                         if(launcherFileData.Option != fileData.Option) {
-                            launcherItemHistoriesEntityDao.InsertHistory(LauncherItemId, LauncherHistoryKind.Option, fileData.Option, DateTime.UtcNow, DatabaseCommonStatus.CreateCurrentAccount());
+                            launcherItemHistoriesEntityDao.InsertHistory(LauncherItemId, LauncherHistoryKind.Option, fileData.Option, TimeProvider.GetUtcNow().UtcDateTime, DatabaseCommonStatusFactory.CreateCurrentAccount());
                         }
 
                         launcherItemHistoriesEntityDao.DeleteHistory(LauncherItemId, LauncherHistoryKind.WorkDirectory, fileData.WorkDirectoryPath);
                         if(launcherFileData.WorkDirectoryPath != fileData.WorkDirectoryPath) {
-                            launcherItemHistoriesEntityDao.InsertHistory(LauncherItemId, LauncherHistoryKind.WorkDirectory, fileData.WorkDirectoryPath, DateTime.UtcNow, DatabaseCommonStatus.CreateCurrentAccount());
+                            launcherItemHistoriesEntityDao.InsertHistory(LauncherItemId, LauncherHistoryKind.WorkDirectory, fileData.WorkDirectoryPath, TimeProvider.GetUtcNow().UtcDateTime, DatabaseCommonStatusFactory.CreateCurrentAccount());
                         }
                     }
 

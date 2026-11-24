@@ -1,16 +1,11 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 using ContentTypeTextNet.Pe.Bridge.Models.Data;
-using ContentTypeTextNet.Pe.Bridge.Plugin;
-using ContentTypeTextNet.Pe.Main.Models;
+using ContentTypeTextNet.Pe.Library.DependencyInjection;
 using ContentTypeTextNet.Pe.Main.Models.Data;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
-using ContentTypeTextNet.Pe.Library.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
 namespace ContentTypeTextNet.Pe.Main.Test.Models.Database.Dao.Entity
@@ -60,6 +55,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Database.Dao.Entity
         {
             var test = Test.BuildDao<PluginsEntityDao>(AccessorKind.Main);
             var pluginId = PluginId.NewId();
+            var timeProvider = new FakeTimeProvider();
 
             test.InsertPluginStateData(
                 new PluginStateData() {
@@ -79,6 +75,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Database.Dao.Entity
                     pluginId,
                     new Version(1, 2, 3),
                     new Version(0, 0, 0),
+                    timeProvider.GetUtcNow().UtcDateTime,
                     Test.DiContainer.Build<IDatabaseCommonStatus>()
                 )
             );
@@ -88,6 +85,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Database.Dao.Entity
                     PluginId.Empty,
                     new Version(10, 20, 30),
                     new Version(0, 0, 0),
+                    timeProvider.GetUtcNow().UtcDateTime,
                     Test.DiContainer.Build<IDatabaseCommonStatus>()
                 )
             );
@@ -161,6 +159,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Database.Dao.Entity
         public void SelectAllLastUsedPluginsTest()
         {
             var test = Test.BuildDao<PluginsEntityDao>(AccessorKind.Main);
+            var timeProvider = new FakeTimeProvider();
 
             var pluginIds = new[] {
                 PluginId.NewId(),
@@ -183,13 +182,14 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Database.Dao.Entity
                     item.PluginId,
                     new Version(index + 1, 0, 0),
                     new Version(0, 0, 0),
+                    timeProvider.GetUtcNow().UtcDateTime,
                     Test.DiContainer.Build<IDatabaseCommonStatus>()
                 );
             }
 
             var actual = test.SelectAllLastUsedPlugins().ToArray();
             Assert.Equal(items.Length, actual.Length);
-            foreach(var (item, actualItem, index) in items.Zip(actual).Select((a,i) => (item:a.First, actualItem:a.Second, index: i))) {
+            foreach(var (item, actualItem, index) in items.Zip(actual).Select((a, i) => (item: a.First, actualItem: a.Second, index: i))) {
                 Assert.Equal(item.PluginId, actualItem.PluginId);
                 Assert.Equal(item.PluginName, (index).ToString(CultureInfo.InvariantCulture));
                 Assert.Equal(actualItem.Version, new Version(index + 1, 0, 0));
@@ -233,8 +233,8 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Database.Dao.Entity
                 )
             );
 
-            var actual = test.SelectPluginStateDataByPluginId( pluginId );
-            Assert.NotNull( actual );
+            var actual = test.SelectPluginStateDataByPluginId(pluginId);
+            Assert.NotNull(actual);
             Assert.Equal(pluginId, actual.PluginId);
             Assert.Equal(PluginState.Disable, actual.State);
             Assert.Equal("Test2", actual.PluginName);

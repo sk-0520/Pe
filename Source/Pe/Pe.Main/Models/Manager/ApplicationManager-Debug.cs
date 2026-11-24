@@ -114,7 +114,7 @@ rem ping 127.0.0.1
 test
 echo end
             ", EncodingUtility.GetDefaultEncoding());
-            var launcherExecutor = new LauncherExecutor(EnvironmentPathExecuteFileCache.Instance, OrderManager, NotifyManager, new ApplicationContextDispatcher(Timeout.InfiniteTimeSpan), LoggerFactory);
+            var launcherExecutor = new LauncherExecutor(ApplicationDiContainer.Build<EnvironmentPathExecuteFileCache>(), OrderManager, NotifyManager, new ApplicationContextDispatcher(Timeout.InfiniteTimeSpan), TimeProvider.System, LoggerFactory);
             var data = new LauncherFileData() {
                 //Path = batchPath,
                 Path = "cmd",
@@ -129,7 +129,7 @@ echo end
         private MouseHook? dbgMouseHooker { get; set; }
         private void DebugHook()
         {
-            dbgKeyboardHooker = new KeyboardHook(LoggerFactory);
+            dbgKeyboardHooker = new KeyboardHook(TimeProvider.System, LoggerFactory);
             dbgKeyboardHooker.KeyDown += (sender, e) => {
                 Logger.LogTrace("UP: key = {Key}, mods = {ModifierKeyStatus}, {Kbdll}", e.Key, e.modifierKeyStatus, e.kbdll);
             };
@@ -138,7 +138,7 @@ echo end
             };
             dbgKeyboardHooker.Register();
 
-            dbgMouseHooker = new MouseHook(LoggerFactory);
+            dbgMouseHooker = new MouseHook(TimeProvider.System, LoggerFactory);
             //dbgMouseHooker.Register();
         }
 
@@ -146,7 +146,7 @@ echo end
         private KeyActionAssistant? dbgKeyActionAssistant { get; set; }
         private void DebugKeyAction()
         {
-            dbgKeyActionChecker = new KeyActionChecker(LoggerFactory);
+            dbgKeyActionChecker = new KeyActionChecker(TimeProvider.System, LoggerFactory);
             dbgKeyActionAssistant = new KeyActionAssistant(LoggerFactory);
             dbgKeyActionAssistant.SelfJobInputId = dbgKeyActionChecker.SelfJobInputId;
 
@@ -154,20 +154,23 @@ echo end
                 new KeyActionDisableData(KeyActionId.NewId(), false),
                 new KeyMappingData() {
                     Key = System.Windows.Input.Key.X,
-                }
+                },
+                TimeProvider.System
             ));
             dbgKeyActionChecker.DisableJobs.Add(new KeyActionDisableJob(
                 new KeyActionDisableData(KeyActionId.NewId(), false),
                 new KeyMappingData() {
                     Key = System.Windows.Input.Key.L,
-                }
+                },
+                TimeProvider.System
             ));
             dbgKeyActionChecker.DisableJobs.Add(new KeyActionDisableJob(
                 new KeyActionDisableData(KeyActionId.NewId(), false),
                 new KeyMappingData() {
                     Key = System.Windows.Input.Key.E,
                     Super = ModifierKey.Any,
-                }
+                },
+                TimeProvider.System
             ));
             dbgKeyActionChecker.ReplaceJobs.Add(new KeyActionReplaceJob(
                 new KeyActionReplaceData(KeyActionId.NewId(), Key.LeftShift),
@@ -182,7 +185,7 @@ echo end
                 }
             ));
 
-            dbgKeyboardHooker = new KeyboardHook(LoggerFactory);
+            dbgKeyboardHooker = new KeyboardHook(TimeProvider.System, LoggerFactory);
             dbgKeyboardHooker.KeyDown += (sender, e) => {
                 var jobs = dbgKeyActionChecker.Find(true, e.Key, e.modifierKeyStatus, e.kbdll);
                 if(jobs.Count != 0) {

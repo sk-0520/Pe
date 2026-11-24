@@ -13,6 +13,7 @@ using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Domain;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
@@ -23,13 +24,16 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
 {
     public class LauncherIconLoader: IconImageLoaderBase, ILauncherItemId
     {
-        public LauncherIconLoader(LauncherItemId launcherItemId, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IContextDispatcher? contextDispatcher, ILoggerFactory loggerFactory)
+        public LauncherIconLoader(LauncherItemId launcherItemId, IMainDatabaseBarrier mainDatabaseBarrier, ILargeDatabaseBarrier largeDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, IContextDispatcher? contextDispatcher, EnvironmentPathExecuteFileCache environmentPathExecuteFileCache, IDatabaseCommonStatusFactory databaseCommonStatusFactory, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(contextDispatcher, loggerFactory)
         {
             LauncherItemId = launcherItemId;
             MainDatabaseBarrier = mainDatabaseBarrier;
             LargeDatabaseBarrier = largeDatabaseBarrier;
             DatabaseStatementLoader = databaseStatementLoader;
+            EnvironmentPathExecuteFileCache = environmentPathExecuteFileCache;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
+            TimeProvider = timeProvider;
         }
 
         #region property
@@ -37,7 +41,10 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
         private IMainDatabaseBarrier MainDatabaseBarrier { get; }
         private ILargeDatabaseBarrier LargeDatabaseBarrier { get; }
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
-        private static EnvironmentPathExecuteFileCache EnvironmentPathExecuteFileCache { get; } = EnvironmentPathExecuteFileCache.Instance;
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
+        private TimeProvider TimeProvider { get; }
+
+        private EnvironmentPathExecuteFileCache EnvironmentPathExecuteFileCache { get; }
 
         private int RetryMaxCount { get; } = 5;
         private TimeSpan RetryWaitTime { get; } = TimeSpan.FromSeconds(1);
@@ -102,7 +109,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
             }
 
             var pathItems = EnvironmentPathExecuteFileCache.GetItems(LoggerFactory);
-            var environmentExecuteFile = new EnvironmentExecuteFile(LoggerFactory);
+            var environmentExecuteFile = new EnvironmentExecuteFile(TimeProvider, LoggerFactory);
             var pathItem = environmentExecuteFile.Get(editIconData.Path, pathItems);
             if(pathItem == null) {
                 Logger.LogWarning("指定されたコマンドからパス取得失敗: {Path}", editIconData.Path);
@@ -162,12 +169,12 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
             using(var stream = new MemoryReleaseStream()) {
                 await WriteStreamAsync(iconImage, stream);
 
-                DateTime iconUpdatedTimestamp = DateTime.UtcNow;
+                DateTime iconUpdatedTimestamp = TimeProvider.GetUtcNow().UtcDateTime;
                 using(var context = LargeDatabaseBarrier.WaitWrite()) {
                     var daoFactory = new AppDaoFactory(context, DatabaseStatementLoader, LoggerFactory);
                     var launcherItemIconsEntityDao = daoFactory.Create<LauncherItemIconsEntityDao>();
                     launcherItemIconsEntityDao.DeleteImageBinary(LauncherItemId, iconScale);
-                    launcherItemIconsEntityDao.InsertImageBinary(LauncherItemId, iconScale, stream.GetBuffer().Take((int)stream.Position), iconUpdatedTimestamp, DatabaseCommonStatus.CreateCurrentAccount());
+                    launcherItemIconsEntityDao.InsertImageBinary(LauncherItemId, iconScale, stream.GetBuffer().Take((int)stream.Position), iconUpdatedTimestamp, DatabaseCommonStatusFactory.CreateCurrentAccount());
                     context.Commit();
                 }
             }

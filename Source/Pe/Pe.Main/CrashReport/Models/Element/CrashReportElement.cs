@@ -18,15 +18,17 @@ namespace ContentTypeTextNet.Pe.Main.CrashReport.Models.Element
 {
     public class CrashReportElement: ElementBase
     {
-        public CrashReportElement(CrashReportOptions options, ILoggerFactory loggerFactory)
+        public CrashReportElement(CrashReportOptions options, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(loggerFactory)
         {
             Options = options;
+            TimeProvider = timeProvider;
             SendStatus = new RunningStatus(LoggerFactory);
         }
 
         #region property
 
+        private TimeProvider TimeProvider { get; }
         private TimeSpan RetryWaitTime { get; } = TimeSpan.FromSeconds(5);
         private CrashReportOptions Options { get; }
         public CrashReportSaveData Data { get; set; } = new CrashReportSaveData();

@@ -14,6 +14,7 @@ using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Library.Database.Implementations;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using Microsoft.Extensions.Logging;
 
@@ -233,8 +234,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
         /// <param name="databaseContext"></param>
         /// <param name="databaseStatementLoader"></param>
         /// <param name="isReadOnly">読み込み専用か。</param>
+        /// <param name="databaseCommonStatusFactory"></param>
         /// <param name="loggerFactory"></param>
-        protected PluginPersistenceStorageBase(IPluginIdentifiers pluginIdentifiers, IPluginVersions pluginVersions, IDatabaseContext databaseContext, IDatabaseStatementLoader databaseStatementLoader, bool isReadOnly, ILoggerFactory loggerFactory)
+        protected PluginPersistenceStorageBase(IPluginIdentifiers pluginIdentifiers, IPluginVersions pluginVersions, IDatabaseContext databaseContext, IDatabaseStatementLoader databaseStatementLoader, bool isReadOnly, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
         {
             LoggerFactory = loggerFactory;
             Logger = LoggerFactory.CreateLogger(GetType());
@@ -244,6 +246,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
             DatabaseImplementation = databaseContext.Implementation;
             IsReadOnly = isReadOnly;
             DatabaseStatementLoader = databaseStatementLoader;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
             Mode = PluginPersistenceMode.Context;
         }
 
@@ -258,8 +261,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
         /// <param name="databaseBarrier"></param>
         /// <param name="databaseStatementLoader"></param>
         /// <param name="isReadOnly">読み込み専用か。</param>
+        /// <param name="databaseCommonStatusFactory"></param>
         /// <param name="loggerFactory"></param>
-        protected PluginPersistenceStorageBase(IPluginIdentifiers pluginIdentifiers, IPluginVersions pluginVersions, IDatabaseBarrier databaseBarrier, IDatabaseStatementLoader databaseStatementLoader, bool isReadOnly, ILoggerFactory loggerFactory)
+        protected PluginPersistenceStorageBase(IPluginIdentifiers pluginIdentifiers, IPluginVersions pluginVersions, IDatabaseBarrier databaseBarrier, IDatabaseStatementLoader databaseStatementLoader, bool isReadOnly, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
         {
             LoggerFactory = loggerFactory;
             Logger = LoggerFactory.CreateLogger(GetType());
@@ -268,6 +272,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
             DatabaseBarrier = databaseBarrier;
             IsReadOnly = isReadOnly;
             DatabaseStatementLoader = databaseStatementLoader;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
             Mode = PluginPersistenceMode.Barrier;
         }
 
@@ -282,8 +287,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
         /// <param name="databaseBarrier"></param>
         /// <param name="databaseDelayWriter"></param>
         /// <param name="databaseStatementLoader"></param>
+        /// <param name="databaseCommonStatusFactory"></param>
         /// <param name="loggerFactory"></param>
-        protected PluginPersistenceStorageBase(IPluginIdentifiers pluginIdentifiers, IPluginVersions pluginVersions, IDatabaseBarrier databaseBarrier, IDatabaseDelayWriter databaseDelayWriter, IDatabaseStatementLoader databaseStatementLoader, ILoggerFactory loggerFactory)
+        protected PluginPersistenceStorageBase(IPluginIdentifiers pluginIdentifiers, IPluginVersions pluginVersions, IDatabaseBarrier databaseBarrier, IDatabaseDelayWriter databaseDelayWriter, IDatabaseStatementLoader databaseStatementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
         {
             LoggerFactory = loggerFactory;
             Logger = LoggerFactory.CreateLogger(GetType());
@@ -292,6 +298,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
             DatabaseBarrier = databaseBarrier;
             DatabaseDelayWriter = databaseDelayWriter;
             DatabaseStatementLoader = databaseStatementLoader;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
             IsReadOnly = false;
             Mode = PluginPersistenceMode.DelayWriter;
         }
@@ -313,6 +320,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
         protected IDatabaseBarrier? DatabaseBarrier { get; }
         protected IDatabaseDelayWriter? DatabaseDelayWriter { get; }
         protected IDatabaseStatementLoader DatabaseStatementLoader { get; }
+        protected IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
 
         public bool IsReadOnly { get; }
 
@@ -624,19 +632,19 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
     /// <inheritdoc cref="IPluginPersistenceStorage"/>
     public sealed class PluginPersistenceStorage: PluginPersistenceStorageBase, IPluginPersistenceStorage
     {
-        /// <inheritdoc cref="PluginPersistenceStorageBase.PluginPersistenceStorageBase(IPluginIdentifiers, IPluginVersions, IDatabaseContext, IDatabaseStatementLoader, bool, ILoggerFactory)"/>
-        public PluginPersistenceStorage(IPluginIdentifiers pluginIdentifiers, IPluginVersions pluginVersions, IDatabaseContext databaseContext, IDatabaseStatementLoader databaseStatementLoader, bool isReadOnly, ILoggerFactory loggerFactory)
-            : base(pluginIdentifiers, pluginVersions, databaseContext, databaseStatementLoader, isReadOnly, loggerFactory)
+        /// <inheritdoc cref="PluginPersistenceStorageBase.PluginPersistenceStorageBase(IPluginIdentifiers, IPluginVersions, IDatabaseContext, IDatabaseStatementLoader, bool, IDatabaseCommonStatusFactory, ILoggerFactory)"/>
+        public PluginPersistenceStorage(IPluginIdentifiers pluginIdentifiers, IPluginVersions pluginVersions, IDatabaseContext databaseContext, IDatabaseStatementLoader databaseStatementLoader, bool isReadOnly, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
+            : base(pluginIdentifiers, pluginVersions, databaseContext, databaseStatementLoader, isReadOnly, databaseCommonStatusFactory, loggerFactory)
         { }
 
-        /// <inheritdoc cref="PluginPersistenceStorageBase.PluginPersistenceStorageBase(IPluginIdentifiers, IPluginVersions, IDatabaseBarrier, IDatabaseStatementLoader, bool, ILoggerFactory)"/>
-        public PluginPersistenceStorage(IPluginIdentifiers pluginIdentifiers, IPluginVersions pluginVersions, IDatabaseBarrier databaseBarrier, IDatabaseStatementLoader databaseStatementLoader, bool isReadOnly, ILoggerFactory loggerFactory)
-            : base(pluginIdentifiers, pluginVersions, databaseBarrier, databaseStatementLoader, isReadOnly, loggerFactory)
+        /// <inheritdoc cref="PluginPersistenceStorageBase.PluginPersistenceStorageBase(IPluginIdentifiers, IPluginVersions, IDatabaseBarrier, IDatabaseStatementLoader, bool, IDatabaseCommonStatusFactory, ILoggerFactory)"/>
+        public PluginPersistenceStorage(IPluginIdentifiers pluginIdentifiers, IPluginVersions pluginVersions, IDatabaseBarrier databaseBarrier, IDatabaseStatementLoader databaseStatementLoader, bool isReadOnly, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
+            : base(pluginIdentifiers, pluginVersions, databaseBarrier, databaseStatementLoader, isReadOnly, databaseCommonStatusFactory, loggerFactory)
         { }
 
-        /// <inheritdoc cref="PluginPersistenceStorageBase.PluginPersistenceStorageBase(IPluginIdentifiers, IPluginVersions, IDatabaseBarrier, IDatabaseDelayWriter, IDatabaseStatementLoader, ILoggerFactory)"/>
-        public PluginPersistenceStorage(IPluginIdentifiers pluginIdentifiers, IPluginVersions pluginVersions, IDatabaseBarrier databaseBarrier, IDatabaseDelayWriter databaseDelayWriter, IDatabaseStatementLoader databaseStatementLoader, ILoggerFactory loggerFactory)
-            : base(pluginIdentifiers, pluginVersions, databaseBarrier, databaseDelayWriter, databaseStatementLoader, loggerFactory)
+        /// <inheritdoc cref="PluginPersistenceStorageBase.PluginPersistenceStorageBase(IPluginIdentifiers, IPluginVersions, IDatabaseBarrier, IDatabaseDelayWriter, IDatabaseStatementLoader, IDatabaseCommonStatusFactory, ILoggerFactory)"/>
+        public PluginPersistenceStorage(IPluginIdentifiers pluginIdentifiers, IPluginVersions pluginVersions, IDatabaseBarrier databaseBarrier, IDatabaseDelayWriter databaseDelayWriter, IDatabaseStatementLoader databaseStatementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
+            : base(pluginIdentifiers, pluginVersions, databaseBarrier, databaseDelayWriter, databaseStatementLoader, databaseCommonStatusFactory, loggerFactory)
         { }
 
         #region property
@@ -689,9 +697,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
                 var pluginSettingsEntityDao = daoFactory.Create<PluginSettingsEntityDao>();
                 var normalizedKey = NormalizeKey(p);
                 if(pluginSettingsEntityDao.SelectExistsPluginSetting(PluginId, normalizedKey)) {
-                    pluginSettingsEntityDao.UpdatePluginSetting(PluginId, normalizedKey, v, DatabaseCommonStatus.CreatePluginAccount(PluginIdentifiers, PluginVersions));
+                    pluginSettingsEntityDao.UpdatePluginSetting(PluginId, normalizedKey, v, DatabaseCommonStatusFactory.CreatePluginAccount(PluginIdentifiers, PluginVersions));
                 } else {
-                    pluginSettingsEntityDao.InsertPluginSetting(PluginId, normalizedKey, v, DatabaseCommonStatus.CreatePluginAccount(PluginIdentifiers, PluginVersions));
+                    pluginSettingsEntityDao.InsertPluginSetting(PluginId, normalizedKey, v, DatabaseCommonStatusFactory.CreatePluginAccount(PluginIdentifiers, PluginVersions));
                 }
             });
         }

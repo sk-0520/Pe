@@ -22,7 +22,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Feedback
 {
     public class FeedbackElement: ElementBase
     {
-        public FeedbackElement(ApiConfiguration apiConfiguration, IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, ICultureService cultureService, IOrderManager orderManager, IUserAgentManager userAgentManager, ILoggerFactory loggerFactory)
+        public FeedbackElement(ApiConfiguration apiConfiguration, IMainDatabaseBarrier mainDatabaseBarrier, IDatabaseStatementLoader databaseStatementLoader, ICultureService cultureService, IOrderManager orderManager, IUserAgentManager userAgentManager, TimeProvider timeProvider, ILoggerFactory loggerFactory)
             : base(loggerFactory)
         {
             ApiConfiguration = apiConfiguration;
@@ -31,6 +31,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Feedback
             OrderManager = orderManager;
             CultureService = cultureService;
             UserAgentManager = userAgentManager;
+            TimeProvider = timeProvider;
 
             SendStatus = new RunningStatus(LoggerFactory);
         }
@@ -43,6 +44,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Element.Feedback
         private IOrderManager OrderManager { get; }
         private ICultureService CultureService { get; }
         IUserAgentManager UserAgentManager { get; }
+        private TimeProvider TimeProvider { get; }
 
         private TimeSpan RetryWaitTime { get; } = TimeSpan.FromSeconds(5);
         public RunningStatus SendStatus { get; }

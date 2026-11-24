@@ -9,11 +9,12 @@ namespace ContentTypeTextNet.Pe.Main.Models.Database
 {
     public class DatabaseAdjuster
     {
-        public DatabaseAdjuster(IIdFactory idFactory, IDatabaseAccessorPack accessorPack, IDatabaseStatementLoader statementLoader, ILoggerFactory loggerFactory)
+        public DatabaseAdjuster(IIdFactory idFactory, IDatabaseAccessorPack accessorPack, IDatabaseStatementLoader statementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, ILoggerFactory loggerFactory)
         {
             IdFactory = idFactory;
             AccessorPack = accessorPack;
             StatementLoader = statementLoader;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
             LoggerFactory = loggerFactory;
             Logger = loggerFactory.CreateLogger(GetType());
         }
@@ -24,6 +25,8 @@ namespace ContentTypeTextNet.Pe.Main.Models.Database
         private IIdFactory IdFactory { get; }
         /// <inheritdoc cref="IDatabaseAccessorPack"/>
         private IDatabaseAccessorPack AccessorPack { get; }
+        /// <inheritdoc cref="IDatabaseCommonStatusFactory"/>
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
         /// <inheritdoc cref="IDatabaseStatementLoader"/>
         private IDatabaseStatementLoader StatementLoader { get; }
         /// <inheritdoc cref="ILoggerFactory"/>
@@ -48,7 +51,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Database
         private void AdjustMain()
         {
             var tuners = new AdjustBase[] {
-                new AdjustLauncherGroups(IdFactory, StatementLoader, LoggerFactory),
+                new AdjustLauncherGroups(IdFactory, StatementLoader, DatabaseCommonStatusFactory, LoggerFactory),
             };
             AdjustCore(AccessorPack.Main, tuners);
         }

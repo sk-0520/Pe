@@ -15,6 +15,7 @@ using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
+using ContentTypeTextNet.Pe.Main.Models.Database;
 using ContentTypeTextNet.Pe.Main.Models.Database.Dao.Entity;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
 using Microsoft.Extensions.Logging;
@@ -26,7 +27,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
     /// </summary>
     internal class PluginInstaller
     {
-        public PluginInstaller(PluginContainer pluginContainer, IPluginConstructorContext pluginConstructorContext, PauseReceiveLogDelegate pauseReceiveLog, EnvironmentParameters environmentParameters, IDatabaseStatementLoader databaseStatementLoader, ILoggerFactory loggerFactory)
+        public PluginInstaller(PluginContainer pluginContainer, IPluginConstructorContext pluginConstructorContext, PauseReceiveLogDelegate pauseReceiveLog, EnvironmentParameters environmentParameters, IDatabaseStatementLoader databaseStatementLoader, IDatabaseCommonStatusFactory databaseCommonStatusFactory, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             LoggerFactory = loggerFactory;
             Logger = LoggerFactory.CreateLogger(GetType());
@@ -35,18 +36,22 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
             PauseReceiveLog = pauseReceiveLog;
             EnvironmentParameters = environmentParameters;
             DatabaseStatementLoader = databaseStatementLoader;
+            DatabaseCommonStatusFactory = databaseCommonStatusFactory;
+            TimeProvider = timeProvider;
         }
 
         #region property
 
         private ILoggerFactory LoggerFactory { get; }
         private ILogger Logger { get; }
+        private TimeProvider TimeProvider { get; }
 
         private PluginContainer PluginContainer { get; }
         private IPluginConstructorContext PluginConstructorContext { get; }
         private PauseReceiveLogDelegate PauseReceiveLog { get; }
         private EnvironmentParameters EnvironmentParameters { get; }
         private IDatabaseStatementLoader DatabaseStatementLoader { get; }
+        private IDatabaseCommonStatusFactory DatabaseCommonStatusFactory { get; }
 
         private IReadOnlySet<string> Extensions { get; } = new HashSet<string>() {
             "7z",
@@ -93,7 +98,9 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
         {
             Debug.Assert(new[] { "7z", "zip" }.Contains(archiveKind)); // enum 作っておかないからこうなる
 
-            var dirName = Path.GetFileNameWithoutExtension(archiveFile.Name) + DateTime.Now.ToString("_yyyy-MM-dd'T'HHmmss", CultureInfo.InvariantCulture);
+            var now = TimeProvider.GetLocalNow().LocalDateTime;
+
+            var dirName = Path.GetFileNameWithoutExtension(archiveFile.Name) + now.ToString("_yyyy-MM-dd'T'HHmmss", CultureInfo.InvariantCulture);
             var baseDir = isManual
                 ? EnvironmentParameters.TemporaryPluginManualExtractDirectory
                 : EnvironmentParameters.TemporaryPluginAutomaticExtractDirectory
@@ -279,7 +286,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Plugin
                 if(installPluginsEntityDao.SelectExistsInstallPluginByPluginId(loadStateData.PluginId)) {
                     installPluginsEntityDao.DeleteInstallPlugin(loadStateData.PluginId);
                 }
-                installPluginsEntityDao.InsertInstallPlugin(data, DatabaseCommonStatus.CreateCurrentAccount());
+                installPluginsEntityDao.InsertInstallPlugin(data, DatabaseCommonStatusFactory.CreateCurrentAccount());
 
                 context.Commit();
             }

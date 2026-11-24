@@ -21,9 +21,10 @@ namespace ContentTypeTextNet.Pe.Library.Common
         /// <param name="delayName">遅延処理名。</param>
         /// <param name="delayTime">遅延時間。</param>
         /// <param name="loggerFactory"></param>
-        public DelayAction(string delayName, TimeSpan delayTime, ILoggerFactory loggerFactory)
+        public DelayAction(string delayName, TimeSpan delayTime, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             DelayName = delayName;
+            TimeProvider = timeProvider;
             Logger = loggerFactory.CreateLogger(GetType());
             Timer = new Timer() {
                 Interval = delayTime.TotalMilliseconds,
@@ -38,6 +39,7 @@ namespace ContentTypeTextNet.Pe.Library.Common
         /// 遅延処理名。
         /// </summary>
         public string DelayName { get; }
+        private TimeProvider TimeProvider { get; }
         protected ILogger Logger { get; }
         /// <summary>
         /// 遅延処理タイマー。

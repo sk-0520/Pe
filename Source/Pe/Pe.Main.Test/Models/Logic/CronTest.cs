@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using ContentTypeTextNet.Pe.Main.Models.Logic;
+using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
 namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
@@ -332,8 +333,9 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Logic
         [InlineData(1, "2020-06-28T20:42:59.999")]
         public void GetNextJobWaitTimeTest(double expected, string iso8601)
         {
+            var timeProvider = new FakeTimeProvider();
             var input = DateTime.Parse(iso8601, CultureInfo.InvariantCulture);
-            var cs = new CronScheduler(new IdFactory(Test.LoggerFactory),Test.LoggerFactory);
+            var cs = new CronScheduler(new IdFactory(Test.LoggerFactory), timeProvider, Test.LoggerFactory);
             var actual = cs.GetNextJobWaitTime(input);
             Assert.Equal(expected, actual.TotalMilliseconds);
         }

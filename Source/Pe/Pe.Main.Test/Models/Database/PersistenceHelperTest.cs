@@ -4,6 +4,7 @@ using System.Linq;
 using ContentTypeTextNet.Pe.CommonTest;
 using ContentTypeTextNet.Pe.Library.Database;
 using ContentTypeTextNet.Pe.Library.Database.Sqlite;
+using ContentTypeTextNet.Pe.Library.DependencyInjection;
 using ContentTypeTextNet.Pe.Main.Models.Applications;
 using ContentTypeTextNet.Pe.Main.Models.Applications.Database;
 using ContentTypeTextNet.Pe.Main.Models.Data;
@@ -30,7 +31,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Database
                 Test.DiContainer.New<IMainDatabaseBarrier>(),
                 Test.DiContainer.New<ILargeDatabaseBarrier>(),
                 Test.DiContainer.New<ITemporaryDatabaseBarrier>(),
-                DatabaseCommonStatus.CreateCurrentAccount()
+                Test.DiContainer.Build<IDatabaseCommonStatusFactory>().CreateCurrentAccount()
             );
             using(var test = creator()) {
                 Debug.Assert(test.Items.All(a => a.Implementation.SupportedDdlInTransaction));
@@ -68,7 +69,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Database
                 Test.DiContainer.New<IMainDatabaseBarrier>(),
                 Test.DiContainer.New<ILargeDatabaseBarrier>(),
                 Test.DiContainer.New<ITemporaryDatabaseBarrier>(),
-                DatabaseCommonStatus.CreateCurrentAccount()
+                Test.DiContainer.Build<IDatabaseCommonStatusFactory>().CreateCurrentAccount()
             );
             using(var test = creator()) {
                 Debug.Assert(test.Items.All(a => a.Implementation.SupportedDdlInTransaction));
@@ -104,7 +105,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Database
                 Test.DiContainer.New<IMainDatabaseBarrier>(),
                 Test.DiContainer.New<ILargeDatabaseBarrier>(),
                 Test.DiContainer.New<ITemporaryDatabaseBarrier>(),
-                DatabaseCommonStatus.CreateCurrentAccount()
+                Test.DiContainer.Build<IDatabaseCommonStatusFactory>().CreateCurrentAccount()
             );
             using(var test = creator()) {
                 Debug.Assert(test.Items.All(a => a.Implementation.SupportedDdlInTransaction));
@@ -142,7 +143,7 @@ namespace ContentTypeTextNet.Pe.Main.Test.Models.Database
                 Test.DiContainer.New<IMainDatabaseBarrier>(),
                 Test.DiContainer.New<ILargeDatabaseBarrier>(),
                 Test.DiContainer.New<ITemporaryDatabaseBarrier>(),
-                DatabaseCommonStatus.CreateCurrentAccount()
+                Test.DiContainer.Build<IDatabaseCommonStatusFactory>().CreateCurrentAccount()
             );
             using(var test = creator()) {
                 Debug.Assert(test.Items.All(a => a.Implementation.SupportedDdlInTransaction));

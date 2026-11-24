@@ -50,7 +50,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
 
         #endregion
 
-        public RedoExecutor(LauncherExecutor executor, LauncherFileExecuteResult firstResult, RedoParameter parameter, INotifyManager notifyManager, ILoggerFactory loggerFactory)
+        public RedoExecutor(LauncherExecutor executor, LauncherFileExecuteResult firstResult, RedoParameter parameter, INotifyManager notifyManager, TimeProvider timeProvider, ILoggerFactory loggerFactory)
         {
             if(firstResult.Data == null) {
                 throw new ArgumentException(null, $"{nameof(firstResult)}.{nameof(firstResult.Data)}");
@@ -65,6 +65,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
             FirstResult = firstResult;
             Parameter = parameter;
             NotifyManager = notifyManager;
+            TimeProvider = timeProvider;
 
             if(Parameter.RedoData.RedoMode == RedoMode.Timeout || Parameter.RedoData.RedoMode == RedoMode.TimeoutOrCount) {
                 Stopwatch = Stopwatch.StartNew();
@@ -93,6 +94,7 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
         private INotifyManager NotifyManager { get; }
 
         private Stopwatch? Stopwatch { get; }
+        private TimeProvider TimeProvider { get; }
 
         private Process? CurrentProcess { get; set; }
         private System.Timers.Timer? WaitEndTimer { get; set; }
@@ -124,15 +126,15 @@ namespace ContentTypeTextNet.Pe.Main.Models.Launcher
                 if(NotifyLogId != NotifyLogId.Empty) {
                     NotifyManager.ClearLog(NotifyLogId);
                 }
-                NotifyLogId = await NotifyManager.AppendLogAsync(new NotifyMessage(NotifyLogKind.Normal, NotifyLogHeader, new NotifyLogContent(message)), cancellationToken);
+                NotifyLogId = await NotifyManager.AppendLogAsync(new NotifyMessage(NotifyLogKind.Normal, NotifyLogHeader, new NotifyLogContent(message, TimeProvider.GetUtcNow().UtcDateTime)), cancellationToken);
             } else {
                 if(NotifyLogId == NotifyLogId.Empty) {
-                    NotifyLogId = await NotifyManager.AppendLogAsync(new NotifyMessage(NotifyLogKind.Command, NotifyLogHeader, new NotifyLogContent(message), StopWatch), cancellationToken);
+                    NotifyLogId = await NotifyManager.AppendLogAsync(new NotifyMessage(NotifyLogKind.Command, NotifyLogHeader, new NotifyLogContent(message, TimeProvider.GetUtcNow().UtcDateTime), StopWatch), cancellationToken);
                 } else {
                     if(NotifyManager.ExistsLog(NotifyLogId)) {
                         NotifyManager.ReplaceLog(NotifyLogId, message);
                     } else {
-                        NotifyLogId = await NotifyManager.AppendLogAsync(new NotifyMessage(NotifyLogKind.Command, NotifyLogHeader, new NotifyLogContent(message), StopWatch), cancellationToken);
+                        NotifyLogId = await NotifyManager.AppendLogAsync(new NotifyMessage(NotifyLogKind.Command, NotifyLogHeader, new NotifyLogContent(message, TimeProvider.GetUtcNow().UtcDateTime), StopWatch), cancellationToken);
                     }
                 }
             }
