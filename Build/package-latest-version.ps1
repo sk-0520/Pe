@@ -8,9 +8,9 @@ Import-Module "${PSScriptRoot}/Modules/Version"
 Import-Module "${PSScriptRoot}/Modules/Command"
 
 
-$verionEndPoint = [uri]'https://pe.content-type-text.net/api/application/version/update'
+$versionEndPoint = [uri]'https://pe.content-type-text.net/api/application/version/update'
 $extension = '7z'
-$response = Invoke-WebRequest -Uri $verionEndPoint -Method Get
+$response = Invoke-WebRequest -Uri $versionEndPoint -Method Get
 $latestResult = ConvertFrom-Json ([System.Text.Encoding]::UTF8.GetString($response.Content))
 $latestItem = $latestResult.items[0]
 $latestVersion = $latestItem.version
@@ -42,7 +42,7 @@ $versions = @{
 
 $archiveFilePath = ''
 
-$url = $gitHubReleaseUrl.Trim('/') + '/' + $versions['path'] + '/' + "Pe_${platform}.${extension}"
+$url = $gitHubReleaseUrl.Trim('/') + '/' + $versions['path'] + '/' + "Pe_${Platform}.${extension}"
 $fileName = $versions['file'] + ".${extension}"
 
 Write-Information "[$Platform] $url $fileName"
